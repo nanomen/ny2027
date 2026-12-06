@@ -1,95 +1,62 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { AudioLines, Hand, Mic } from 'lucide-react'
+import { AudioLines, Hand, Mic, Pause, Play } from 'lucide-react'
 import { WidgetFrame, useRound } from '../shared/WidgetFrame'
 import type { GameWidgetProps } from '../shared/types'
-import { Walls } from './Walls'
-import {
-  openMicrophone,
-  percentile,
-  roundMs,
-  sections,
-  voiceRate,
-  wallCount,
-  wallMs,
-  type Microphone,
-} from './sound'
+import { openMicrophone, percentile, voiceRate, type Microphone } from './sound'
+import { advance, court, gateNames, newArcade, serve } from './arcade'
+import { ArcadeCourt } from './ArcadeCourt'
 import './jericho.css'
 
 type Phase =
-  | 'choose'
-  | 'permission'
-  | 'quiet'
-  | 'sample'
-  | 'ready'
-  | 'playing'
-  | 'reveal'
-  | 'done'
-type Mode = 'voice' | 'button'
+  'choose' | 'permission' | 'quiet' | 'sample' | 'ready' | 'playing' | 'paused'
 type Props = GameWidgetProps & { onOpenLetter?: () => void }
-const messageByPhase: Record<Phase, string> = {
-  choose:
-    'Семь секций стены и шесть секунд. Стены осыпаются даже от обычного голоса. Любой результат открывает письмо.',
-  permission:
-    'Браузер попросит доступ к микрофону. Звук обрабатывается на устройстве.',
-  quiet: 'Побудь секунду в тишине. Слушаем фон вокруг тебя.',
-  sample: 'Скажи «шало-ом» обычным голосом, чтобы настроить шкалу.',
-  ready:
-    'На выдохе протяни «у-у-у», как будто трубишь в рог. Можно делать паузы.',
-  playing: 'Держи ровный звук. Громкости разговора достаточно.',
-  reveal: 'Пыль оседает…',
-  done: '',
-}
 export function JerichoGame({ onResult, onClose, onOpenLetter }: Props) {
-  const { result, finish, reset } = useRound(onResult)
+  const round = useRound(onResult)
+  const [state, setState] = useState(newArcade)
+  const game = useRef(state)
   const [phase, setPhase] = useState<Phase>('choose')
-  const [mode, setMode] = useState<Mode>('button')
+  const [voiceMode, setVoiceMode] = useState(false)
   const [notice, setNotice] = useState('')
-  const [energy, setEnergy] = useState(0)
-  const [remaining, setRemaining] = useState(roundMs)
-  const [meter, setMeter] = useState(0)
-  const audio = useRef<Microphone | null>(null)
+  const [level, setLevel] = useState(0)
+  const field = useRef<SVGSVGElement>(null)
+  const target = useRef(court.width / 2)
+  const keys = useRef(new Set<string>())
+  const held = useRef(false),
+    tapUntil = useRef(0)
   const request = useRef<AbortController | null>(null)
-  const held = useRef(false)
-  const tapBudget = useRef(0)
-  const floor = useRef(-80),
+  const audio = useRef<Microphone | null>(null)
+  const background = useRef(-80),
     voice = useRef(-28)
-  const total = useRef(0)
+  function release() {
+    keys.current.clear()
+    held.current = false
+    tapUntil.current = 0
+  }
   function stopMicrophone() {
     request.current?.abort()
     request.current = null
     audio.current?.close()
     audio.current = null
   }
-  function choose(note = '') {
+  function switchToButton() {
     stopMicrophone()
-    held.current = false
-    tapBudget.current = 0
-    total.current = 0
-    setEnergy(0)
-    setRemaining(roundMs)
-    setMeter(0)
-    setNotice(note)
-    setPhase('choose')
+    setVoiceMode(false)
+    setNotice('')
+    setLevel(0)
+    if (phase !== 'playing' && phase !== 'paused') setPhase('ready')
   }
-  useEffect(() => {
-    function hide() {
-      if (document.hidden) onHide()
-    }
-    document.addEventListener('visibilitychange', hide)
-    return () => {
-      document.removeEventListener('visibilitychange', hide)
-      stopMicrophone()
-    }
-  }, [])
-  const onHide = useEffectEvent(() => {
-    if (!result && phase !== 'choose' && phase !== 'reveal')
-      choose('Раунд прерван. Можно начать снова.')
-  })
+  function choose(message = '') {
+    stopMicrophone()
+    setPhase('choose')
+    setVoiceMode(false)
+    setNotice(message)
+    setLevel(0)
+  }
   async function enableVoice() {
     choose()
     const controller = new AbortController()
     request.current = controller
-    setMode('voice')
+    setVoiceMode(true)
     setPhase('permission')
     try {
       const mic = await openMicrophone(controller.signal)
@@ -101,172 +68,225 @@ export function JerichoGame({ onResult, onClose, onOpenLetter }: Props) {
       setPhase('quiet')
     } catch {
       if (!controller.signal.aborted)
-        choose(
-          'Микрофон недоступен. Можно трубить кнопкой или попробовать ещё раз.',
-        )
+        choose('Микрофон недоступен. Можно играть кнопкой.')
     }
   }
-  function startButton() {
-    choose()
-    setMode('button')
-    setPhase('ready')
-  }
-  const complete = useEffectEvent(() => finish('won'))
   useEffect(() => {
-    if (phase === 'reveal') {
-      const timer = window.setTimeout(() => setPhase('done'), 750)
-      return () => clearTimeout(timer)
-    }
-    if (phase !== 'quiet' && phase !== 'sample' && phase !== 'playing') return
-    const start = performance.now()
-    let previous = start,
-      frame = 0
-    const samples: number[] = []
-    let loudFor = 0
-    function paint(now: number) {
+    if (phase !== 'quiet' && phase !== 'sample') return
+    const start = performance.now(),
+      samples: number[] = []
+    let frame = 0
+    function listen(now: number) {
       if (document.hidden) return
-      const duration =
-        phase === 'quiet' ? 1000 : phase === 'sample' ? 2300 : roundMs
-      const elapsed = Math.min(duration, Math.max(0, now - start))
-      const dt = Math.max(0, start + elapsed - previous)
-      if (dt < 24 && elapsed < duration) {
-        frame = requestAnimationFrame(paint)
+      let db: number
+      try {
+        db = audio.current!.read()
+      } catch {
+        choose('Микрофон отключился. Можно играть кнопкой.')
         return
       }
-      previous = now
-      let db = -100
-      if (mode === 'voice') {
-        try {
-          db = audio.current!.read()
-        } catch {
-          choose(
-            'Звук прервался. Можно подключить микрофон снова или трубить кнопкой.',
-          )
-          return
-        }
+      samples.push(db)
+      setLevel(Math.max(0, Math.min(1, (db + 80) / 65)))
+      if (now - start < (phase === 'quiet' ? 1000 : 2300)) {
+        frame = requestAnimationFrame(listen)
+        return
       }
-      if (phase === 'quiet' || phase === 'sample') {
-        samples.push(db)
-        setMeter(Math.max(0, Math.min(1, (db + 80) / 65)))
-        if (elapsed >= duration) {
-          if (phase === 'quiet') {
-            floor.current = percentile(samples, 0.6)
-            setPhase('sample')
-          } else {
-            voice.current = percentile(samples, 0.9)
-            if (voice.current < floor.current + 6) {
-              choose(
-                'Голос слился с фоном. Попробуй ещё раз или перейди на кнопку.',
-              )
-              return
-            }
-            setMeter(0)
-            setPhase('ready')
-          }
-          return
-        }
-      } else {
-        // A short tap sustains the horn briefly. Multiple taps never exceed a held note.
-        const activeMs =
-          mode === 'voice'
-            ? dt * voiceRate(db, floor.current, voice.current)
-            : held.current
-              ? dt
-              : Math.min(tapBudget.current, dt)
-        tapBudget.current = Math.max(0, tapBudget.current - dt)
-        if (mode === 'voice') {
-          loudFor = Math.max(
-            0,
-            Math.min(700, loudFor + (db > voice.current + 6 ? dt : -dt)),
-          )
-          setNotice(
-            loudFor > 350
-              ? 'Можно чуть тише. Стены уже осыпаются с полной скоростью.'
-              : '',
-          )
-          setMeter(Math.min(1, Math.max(0, (db - voice.current + 12) / 12)))
-        } else setMeter(activeMs / dt)
-        total.current = Math.min(wallMs * sections, total.current + activeMs)
-        setEnergy(total.current)
-        setRemaining(duration - elapsed)
-        if (elapsed >= duration) {
-          stopMicrophone()
-          held.current = false
-          setMeter(0)
-          setNotice('')
-          setPhase('reveal')
-          complete()
-          return
-        }
+      if (phase === 'quiet') {
+        background.current = percentile(samples, 0.6)
+        setPhase('sample')
+        return
       }
-      frame = requestAnimationFrame(paint)
+      voice.current = percentile(samples, 0.9)
+      if (voice.current < background.current + 6) {
+        choose('Голос слился с фоном. Попробуй ещё раз или играй кнопкой.')
+        return
+      }
+      setLevel(0)
+      setPhase('ready')
     }
-    frame = requestAnimationFrame(paint)
+    frame = requestAnimationFrame(listen)
     return () => cancelAnimationFrame(frame)
-  }, [phase, mode])
-  function press() {
-    held.current = true
-    tapBudget.current = 180
+  }, [phase])
+  function focusField() {
+    requestAnimationFrame(() => field.current?.focus({ preventScroll: true }))
   }
-  function release() {
-    held.current = false
+  useEffect(() => {
+    if (phase === 'ready') field.current?.focus({ preventScroll: true })
+  }, [phase])
+  function launch() {
+    const next = serve(advance(game.current, 0, target.current, 0))
+    game.current = next
+    setState(next)
+    setPhase('playing')
+    setNotice('')
+    focusField()
   }
+  function pause() {
+    release()
+    setPhase('paused')
+  }
+  const hide = useEffectEvent(() => {
+    if (round.result) return
+    if (phase === 'playing' || phase === 'paused') {
+      pause()
+      if (voiceMode) {
+        stopMicrophone()
+        setVoiceMode(false)
+        setNotice(
+          'Игра на паузе. После возвращения трубу можно зарядить кнопкой.',
+        )
+      }
+    } else if (voiceMode) choose()
+  })
+  useEffect(() => {
+    function visibility() {
+      if (document.hidden) hide()
+    }
+    document.addEventListener('visibilitychange', visibility)
+    window.addEventListener('blur', release)
+    return () => {
+      document.removeEventListener('visibilitychange', visibility)
+      window.removeEventListener('blur', release)
+      stopMicrophone()
+    }
+  }, [])
+  const tick = useEffectEvent((dt: number, now: number) => {
+    const direction =
+      Number(keys.current.has('ArrowRight')) -
+      Number(keys.current.has('ArrowLeft'))
+    if (direction)
+      target.current = Math.min(
+        court.width,
+        Math.max(0, game.current.paddle + direction * dt * 380),
+      )
+    let signal = Number(
+      held.current || keys.current.has('Space') || tapUntil.current > now,
+    )
+    if (voiceMode && game.current.phase === 'rally') {
+      try {
+        signal = voiceRate(
+          audio.current!.read(),
+          background.current,
+          voice.current,
+        )
+      } catch {
+        switchToButton()
+        pause()
+        setNotice(
+          'Звук прервался. Продолжи с кнопкой, прогресс в игре сохранён.',
+        )
+        return
+      }
+    }
+    const next = advance(game.current, dt, target.current, signal)
+    game.current = next
+    setState(next)
+    if (next.phase === 'clear' || next.phase === 'over') {
+      stopMicrophone()
+      release()
+      round.finish('won')
+    }
+  })
+  useEffect(() => {
+    if ((phase !== 'playing' && phase !== 'ready') || round.result) return
+    let frame = 0,
+      previous = performance.now()
+    function play(now: number) {
+      if (document.hidden) return
+      tick(Math.min(0.05, Math.max(0, (now - previous) / 1000)), now)
+      previous = now
+      frame = requestAnimationFrame(play)
+    }
+    frame = requestAnimationFrame(play)
+    return () => cancelAnimationFrame(frame)
+  }, [phase, round.result])
+  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      (phase !== 'playing' && phase !== 'ready') ||
+      round.result ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return
+    const widget = field.current?.closest('.ny-widget')
+    if (
+      !widget ||
+      !(event.target instanceof Node) ||
+      !widget.contains(event.target)
+    )
+      return
+    if (
+      event.code !== 'ArrowLeft' &&
+      event.code !== 'ArrowRight' &&
+      event.code !== 'Space'
+    )
+      return
+    // Keep normal keyboard activation for pause, resume and other buttons.
+    if (
+      event.code === 'Space' &&
+      event.target instanceof Element &&
+      event.target.closest('button')
+    )
+      return
+    event.preventDefault()
+    if (event.code === 'Space' && game.current.phase === 'serve') {
+      if (!event.repeat) launch()
+      return
+    }
+    keys.current.add(event.code)
+  })
+  useEffect(() => {
+    function keyDown(event: KeyboardEvent) {
+      handleKey(event)
+    }
+    function keyUp(event: KeyboardEvent) {
+      keys.current.delete(event.code)
+    }
+    window.addEventListener('keydown', keyDown)
+    window.addEventListener('keyup', keyUp)
+    return () => {
+      window.removeEventListener('keydown', keyDown)
+      window.removeEventListener('keyup', keyUp)
+    }
+  }, [])
   function retry() {
-    reset()
+    round.reset()
+    release()
     choose()
+    game.current = newArcade()
+    target.current = game.current.paddle
+    setState(game.current)
   }
-  const count = wallCount(energy)
-  const buttonMode = mode === 'button'
-  const controls =
-    phase === 'choose' ? (
-      <>
-        <button className="ny-button" onClick={enableVoice}>
-          <Mic />
-          Играть голосом
-        </button>
-        <button className="ny-link jericho-secondary" onClick={startButton}>
-          <Hand />
-          Трубить кнопкой
-        </button>
-      </>
-    ) : phase === 'ready' ? (
-      <button className="ny-button" onClick={() => setPhase('playing')}>
-        <AudioLines />
-        Начать раунд
-      </button>
-    ) : phase === 'playing' && buttonMode ? (
-      <button
-        className="ny-button jericho-horn"
-        onPointerDown={(e) => {
-          if (e.button !== 0) return
-          e.currentTarget.setPointerCapture(e.pointerId)
-          press()
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onLostPointerCapture={release}
-        onBlur={release}
-        onKeyDown={(e) => {
-          if (e.code === 'Space' || e.key === 'Enter') {
-            e.preventDefault()
-            if (!e.repeat) press()
-          }
-        }}
-        onKeyUp={(e) => {
-          if (e.code === 'Space' || e.key === 'Enter') {
-            e.preventDefault()
-            release()
-          }
-        }}
-        onClick={(e) => {
-          if (e.detail === 0) tapBudget.current = 180
-        }}
-      >
-        <AudioLines />
-        Трубить
-      </button>
-    ) : null
-
+  const rally = state.phase === 'rally'
+  const running = phase === 'playing'
+  const calibrated = phase === 'quiet' || phase === 'sample'
+  const instructions: Record<Phase, string> = {
+    choose:
+      'Пробей три стены шаром. Труба заряжает удар по соседним кирпичам. Любой итог партии открывает письмо.',
+    permission:
+      'Разреши доступ к микрофону. Звук обрабатывается на устройстве.',
+    quiet: 'Секунду побудь в тишине. Слушаем фон вокруг тебя.',
+    sample: 'Скажи «шало-ом» обычным голосом, чтобы настроить трубу.',
+    ready:
+      'Води пальцем или мышью по полю либо нажимай ← →. Край платформы отправляет шар под углом.',
+    playing: rally
+      ? voiceMode
+        ? 'Тихое «у-у-у» заряжает шар. Поймай бирюзовую капсулу, чтобы расширить платформу.'
+        : '«Трубить» или пробел заряжает шар. Бирюзовая капсула расширяет платформу.'
+      : 'Выбери место подачи и запусти шар. Золотой кирпич выдерживает два обычных удара.',
+    paused: 'Мяч ждёт. Продолжай, когда будешь готов.',
+  }
+  const status =
+    running || phase === 'paused' || phase === 'ready'
+      ? `${state.gate + 1}/3 · ${gateNames[state.gate]}`
+      : phase === 'quiet'
+        ? 'Настройка · тишина'
+        : phase === 'sample'
+          ? 'Настройка · твой голос'
+          : phase === 'permission'
+            ? 'Подключаем микрофон'
+            : 'Бонусный финал'
   return (
     <WidgetFrame
       title="Иерихон, держись!"
@@ -274,46 +294,115 @@ export function JerichoGame({ onResult, onClose, onOpenLetter }: Props) {
       onClose={onClose}
       onContinue={onOpenLetter}
       continueLabel={onOpenLetter ? 'Открыть письмо' : undefined}
-      instruction={
-        notice ||
-        (buttonMode && (phase === 'ready' || phase === 'playing')
-          ? 'Удерживай «Трубить» или нажимай в ритм. С клавиатуры подойдёт пробел на кнопке.'
-          : messageByPhase[phase])
+      instruction={notice || instructions[phase]}
+      status={status}
+      result={round.result}
+      resultTitle={
+        state.phase === 'clear' ? 'Ворота открыты!' : 'Последний отскок'
       }
-      status={
-        phase === 'playing' || phase === 'reveal'
-          ? `Стены ${count} из ${sections} · ${Math.ceil(remaining / 1000)} с`
-          : phase === 'quiet'
-            ? 'Настройка · тишина'
-            : phase === 'sample'
-              ? 'Настройка · твой голос'
-              : phase === 'ready'
-                ? 'Всё готово'
-                : phase === 'permission'
-                  ? 'Подключаем микрофон'
-                  : 'Бонусный финал'
-      }
-      result={phase === 'done' ? result : null}
-      resultTitle={count === sections ? 'Стены пали!' : 'Сигнал прозвучал!'}
-      message={`Обрушилось секций: ${count} из ${sections}. ${count === sections ? 'Ослик тоже хочет попробовать.' : count >= 4 ? 'Шлем коменданта укатился за ворота.' : count > 0 ? 'Горшок на стене первым пустился в пляс.' : 'Ослик прислушался и навострил уши.'}`}
+      message={`Разбито кирпичей: ${state.broken}. Очки: ${state.score.toLocaleString('ru-RU')}. ${state.phase === 'clear' ? 'Все три стены пали!' : 'Партия завершена.'}`}
       retry={retry}
       controls={
         <div className="jericho-controls">
-          {controls}
-          {mode === 'voice' && !['choose', 'reveal'].includes(phase) && (
-            <button className="ny-link" onClick={startButton}>
+          {phase === 'choose' && (
+            <>
+              <button className="ny-button" onClick={enableVoice}>
+                <Mic />
+                Играть голосом
+              </button>
+              <button
+                className="ny-link jericho-secondary"
+                onClick={switchToButton}
+              >
+                <Hand />
+                Трубить кнопкой
+              </button>
+            </>
+          )}
+          {(phase === 'ready' || (running && !rally)) && (
+            <button className="ny-button" onClick={launch}>
+              <Play />
+              Подать шар
+            </button>
+          )}
+          {running && rally && !voiceMode && (
+            <button
+              className="ny-button jericho-horn"
+              onPointerDown={(e) => {
+                if (e.button !== 0) return
+                e.currentTarget.setPointerCapture(e.pointerId)
+                held.current = true
+                tapUntil.current = performance.now() + 300
+              }}
+              onPointerUp={() => (held.current = false)}
+              onPointerCancel={() => (held.current = false)}
+              onLostPointerCapture={() => (held.current = false)}
+              onBlur={() => (held.current = false)}
+              onKeyDown={(e) => {
+                if (e.code === 'Space' || e.key === 'Enter') {
+                  e.preventDefault()
+                  held.current = true
+                }
+              }}
+              onKeyUp={(e) => {
+                if (e.code === 'Space' || e.key === 'Enter') {
+                  e.preventDefault()
+                  held.current = false
+                }
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) tapUntil.current = performance.now() + 300
+              }}
+            >
+              <AudioLines />
+              Трубить
+            </button>
+          )}
+          {running && (
+            <button className="ny-link jericho-secondary" onClick={pause}>
+              <Pause />
+              Пауза
+            </button>
+          )}
+          {phase === 'paused' && (
+            <button
+              className="ny-button"
+              onClick={() => {
+                setNotice('')
+                setPhase('playing')
+                focusField()
+              }}
+            >
+              <Play />
+              Продолжить
+            </button>
+          )}
+          {voiceMode && (
+            <button className="ny-link" onClick={switchToButton}>
               Перейти на кнопку
             </button>
           )}
         </div>
       }
     >
-      <Walls energy={energy} />
-      <div className="jericho-gauge" aria-hidden="true">
-        {Array.from({ length: 12 }, (_, i) => (
-          <i key={i} data-on={i < Math.round(meter * 12)} />
-        ))}
-      </div>
+      <ArcadeCourt
+        state={state}
+        field={field}
+        move={(x) => (target.current = x)}
+        active={running || phase === 'ready'}
+      />
+      {(running || calibrated) && (
+        <label className="jericho-charge">
+          {calibrated
+            ? 'Уровень звука'
+            : state.charge === 1
+              ? 'Сильный удар готов'
+              : state.cooldown > 0
+                ? 'Труба отдыхает'
+                : 'Заряд трубы'}
+          <progress max={1} value={calibrated ? level : state.charge} />
+        </label>
+      )}
     </WidgetFrame>
   )
 }

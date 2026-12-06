@@ -11,6 +11,7 @@ import { WidgetFrame } from '../shared/WidgetFrame'
 import type { GameWidgetProps } from '../shared/types'
 import {
   catchGoal,
+  catchTempo,
   lanes,
   missLimit,
   newRound,
@@ -39,9 +40,10 @@ export function EutychusGame({ onResult, onClose }: GameWidgetProps) {
     if (result) report(result)
   }, [result])
   const tick = useEffectEvent((dt: number) => {
-    elapsed.current += dt
+    if (!round) return
+    elapsed.current += Math.min(dt, 100) * catchTempo(round.next)
     setTime(elapsed.current)
-    setRound(round ? settle(round, elapsed.current, lane) : null)
+    setRound(settle(round, elapsed.current, lane))
   })
   useEffect(() => {
     if (!playing || result) return
@@ -90,7 +92,7 @@ export function EutychusGame({ onResult, onClose }: GameWidgetProps) {
       title="Лови Евтиха!"
       theme="eutychus"
       onClose={onClose}
-      status={`Поймано ${round?.caught ?? 0} из ${catchGoal} · Промахи ${round?.missed ?? 0} из ${missLimit}`}
+      status={`Поймано ${round?.caught ?? 0} из ${catchGoal} · Промахи ${round?.missed ?? 0} из ${missLimit} · Темп ×${catchTempo(round?.next ?? 0).toLocaleString('ru-RU')}`}
       instruction={
         round
           ? 'Подставь плащ под ближайшего Евтиха. Выбери одно из четырёх окон.'

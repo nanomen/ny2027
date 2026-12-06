@@ -136,5 +136,5 @@
   --ny-component-eutychus-sceneRatio: 360 / 216;
   --ny-component-roof-stationHeight: calc(302 * var(--ny-u));
   --ny-component-roof-lowerTime: 1600ms;
-  --ny-component-jericho-collapseTime: 480ms;
+  --ny-component-jericho-scoreTracking: 0.075em;
 }

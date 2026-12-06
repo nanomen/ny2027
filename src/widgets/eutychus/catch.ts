@@ -17,18 +17,22 @@ export type CatchRound = {
   lastCaught: boolean
 }
 
+export function catchTempo(completedFalls: number) {
+  return 1 + completedFalls * 0.22
+}
+
 export function newRound(random = Math.random): CatchRound {
   const falls: Fall[] = []
   let choices: Lane[] = []
-  let land = 2350
+  // These times are on the game clock, which speeds up at each landing.
+  let land = 1850
   for (let i = 0; i < catchGoal + missLimit - 1; i++) {
     if (!choices.length) choices = [...lanes]
     const eligible = choices.filter((lane) => lane !== falls.at(-1)?.lane)
     const lane = eligible[Math.floor(random() * eligible.length)]
     choices.splice(choices.indexOf(lane), 1)
-    const flight = Math.max(1300, 2000 - i * 85)
-    falls.push({ lane, start: land - flight, land })
-    land += Math.max(850, 1770 - i * 130)
+    falls.push({ lane, start: land - 1650, land })
+    land += 1380
   }
   return {
     falls,

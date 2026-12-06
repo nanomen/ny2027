@@ -1,7 +1,3 @@
-export const sections = 7
-export const roundMs = 6000
-export const wallMs = 600
-
 export function percentile(samples: number[], fraction: number) {
   const sorted = [...samples].sort((a, b) => a - b)
   return sorted[Math.floor((sorted.length - 1) * fraction)] ?? -100
@@ -9,9 +5,6 @@ export function percentile(samples: number[], fraction: number) {
 export function voiceRate(level: number, background: number, voice: number) {
   if (level < background + 4 || level < voice - 9) return 0
   return level < voice - 3 ? 0.5 : 1
-}
-export function wallCount(energy: number) {
-  return Math.min(sections, Math.floor(energy / wallMs))
 }
 
 export type Microphone = { read: () => number; close: () => void }

@@ -9,6 +9,7 @@ import {
 } from '../src/widgets/babel/stack.ts'
 import {
   catchGoal,
+  catchTempo,
   lanes,
   newRound,
   settle,
@@ -57,7 +58,12 @@ test('All four windows appear before repeating a bag and the flights accelerate'
     assert.equal(new Set(falls.slice(0, 4).map((f) => f.lane)).size, 4)
     assert.ok(falls.every((f, i) => i === 0 || falls[i - 1].lane !== f.lane))
     assert.ok(falls[6].start < falls[5].land)
-    assert.ok(falls[7].land - falls[6].land < falls[1].land - falls[0].land)
+    let previousGap = Infinity
+    for (let i = 1; i < falls.length; i++) {
+      const gap = (falls[i].land - falls[i - 1].land) / catchTempo(i)
+      assert.ok(gap < previousGap)
+      previousGap = gap
+    }
   }
 })
 test('Catch is judged on landing, eight saves win, third miss loses', () => {
@@ -66,7 +72,9 @@ test('Catch is judged on landing, eight saves win, third miss loses', () => {
     for (const [i, f] of state.falls.entries()) {
       assert.equal(settle(state, f.land - 1, f.lane), state)
       const chosen = i < miss ? lanes.find((l) => l !== f.lane) : f.lane
+      const speed = catchTempo(state.next)
       state = settle(state, f.land, chosen)
+      assert.ok(catchTempo(state.next) > speed)
       if (state.result) break
     }
     assert.equal(state.result, miss === 3 ? 'lost' : 'won')

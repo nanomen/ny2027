@@ -1,64 +1,158 @@
-.jericho-scene {
+.jericho-court {
   display: block;
   width: 100%;
   max-height: 100%;
+  min-height: 0;
+  touch-action: none;
+  user-select: none;
+  overflow: visible;
+}
+.jericho-court[role='slider'] {
+  cursor: ew-resize;
+}
+.jericho-court:focus-visible {
+  outline: var(--ny-line-strong) solid var(--ny-color-focus);
+  outline-offset: var(--ny-space-2);
   border-radius: var(--ny-radius-control);
 }
-.jericho-section {
-  transition:
-    transform var(--ny-component-jericho-collapseTime) ease-in,
-    opacity var(--ny-component-jericho-collapseTime) ease-in;
-  transform-box: fill-box;
-  transform-origin: bottom right;
+.jericho-board-label {
+  font-family: var(--ny-type-body);
+  letter-spacing: var(--ny-component-jericho-scoreTracking);
+  fill: var(--ny-palette-cream);
+  font-weight: var(--ny-type-weight-bold);
 }
-.jericho-section[data-fallen='true'] {
-  transform: translateY(115%) rotate(13deg);
-  opacity: 0;
+.jericho-board-label tspan,
+.arcade-life {
+  fill: var(--ny-palette-gold);
 }
-.jericho-gauge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ny-space-4);
-  height: var(--ny-space-16);
+.arcade-spent {
+  fill: none;
+  stroke: var(--ny-palette-mauve);
 }
-.jericho-gauge i {
-  height: var(--ny-space-8);
-  width: var(--ny-space-12);
-  background: var(--ny-color-line);
-  border-radius: var(--ny-radius-pill);
+.arcade-brick rect {
+  fill: var(--ny-palette-tileLight);
+  stroke: var(--ny-palette-tileDark);
 }
-.jericho-gauge i[data-on='true'] {
-  background: var(--ny-palette-clay);
-  height: var(--ny-space-14);
+.arcade-hard rect {
+  fill: var(--ny-palette-gold);
+}
+.arcade-bonus rect,
+.arcade-paddle.wide {
+  fill: var(--ny-palette-teal);
+}
+.arcade-bevel,
+.arcade-joints,
+.arcade-mark,
+.arcade-crack,
+.arcade-grip,
+.arcade-trail,
+.arcade-aim,
+.arcade-ring {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.arcade-bevel {
+  stroke: var(--ny-palette-cream);
+  opacity: 0.8;
+}
+.arcade-joints {
+  stroke: var(--ny-palette-soil);
+  opacity: 0.35;
+}
+.arcade-mark,
+.arcade-crack {
+  stroke: var(--ny-palette-night);
+  stroke-width: 1.8;
+}
+.arcade-ball {
+  fill: var(--ny-palette-snow);
+  stroke: var(--ny-palette-night);
+}
+.arcade-trail {
+  stroke: var(--ny-palette-cream);
+  stroke-width: 4;
+  opacity: 0.55;
+}
+.arcade-trail.charged,
+.arcade-ring {
+  stroke: var(--ny-palette-gold);
+}
+.arcade-ring {
+  stroke-width: 2;
+}
+.arcade-paddle {
+  fill: var(--ny-palette-gold);
+  stroke: var(--ny-palette-night);
+  stroke-width: 1.5;
+}
+.arcade-grip {
+  stroke: var(--ny-palette-cream);
+  stroke-width: 1.5;
+}
+.arcade-capsule {
+  fill: var(--ny-palette-mint);
+  stroke: var(--ny-palette-pine);
+}
+.arcade-aim {
+  stroke: var(--ny-palette-snow);
+  stroke-dasharray: 2 4;
 }
 .jericho-controls {
   display: flex;
-  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: var(--ny-space-4);
+  flex-wrap: wrap;
+  gap: var(--ny-space-6);
 }
 .jericho-secondary {
   display: inline-flex;
   align-items: center;
-  gap: var(--ny-space-8);
+  gap: var(--ny-space-6);
 }
 .jericho-secondary svg {
-  width: var(--ny-space-20);
-  height: var(--ny-space-20);
+  width: var(--ny-space-18);
+  height: var(--ny-space-18);
 }
 .jericho-horn {
   touch-action: none;
   user-select: none;
 }
-.jericho-horn:active {
-  background: var(--ny-palette-pine);
+.jericho-charge {
+  display: flex;
+  gap: var(--ny-space-8);
+  align-items: center;
+  font-size: var(--ny-type-size-label);
+  font-weight: var(--ny-type-weight-bold);
+  color: var(--ny-color-secondary);
+}
+.jericho-charge progress {
+  width: var(--ny-space-80);
+  height: var(--ny-space-8);
+  appearance: none;
+  border: 0;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-line);
+  overflow: hidden;
+}
+.jericho-charge progress::-webkit-progress-bar {
+  background: var(--ny-color-line);
+}
+.jericho-charge progress::-webkit-progress-value {
+  background: var(--ny-palette-ochre);
+}
+.jericho-charge progress::-moz-progress-bar {
+  background: var(--ny-palette-ochre);
 }
 .ny-widget[data-wide='true'] .jericho-controls {
-  align-items: flex-start;
+  justify-content: flex-start;
+}
+.arcade-dust {
+  fill: var(--ny-palette-gold);
 }
 @media (prefers-reduced-motion: reduce) {
-  .jericho-section {
-    transition: none;
+  .arcade-dust,
+  .arcade-trail {
+    display: none;
   }
 }
