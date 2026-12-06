@@ -5,6 +5,9 @@ import {
   play,
   planShot,
   pointAt,
+  recommendedPower,
+  settings,
+  winningAngles,
   valley,
 } from '../src/widgets/david/throw.ts'
 
@@ -57,4 +60,29 @@ test('The displayed flight stops at the target, the ground or the edge; both set
   const high = planShot(100, 57)
   assert.equal(high.outcome, 'high')
   assert.equal(pointAt(high, high.end).x, valley.width)
+})
+
+test('The guide matches the actual hit test for every setting and the starting shot works', () => {
+  for (let power = settings.power.min; power <= settings.power.max; power++) {
+    const band = winningAngles(power)
+    for (let angle = settings.angle.min; angle <= settings.angle.max; angle++) {
+      const highlighted =
+        band !== null && angle >= band.min && angle <= band.max
+      assert.equal(highlighted, planShot(power, angle).outcome === 'hit')
+    }
+    if (power >= recommendedPower.min && power <= recommendedPower.max)
+      assert.ok(band && band.max - band.min >= 10)
+  }
+  assert.equal(planShot(initialRound.power, initialRound.angle).outcome, 'hit')
+})
+
+test('A player can change an unreachable power without using a stone, then win in two taps', () => {
+  const aimed = choose(initialRound, 'power', 55)
+  assert.equal(winningAngles(aimed.power), null)
+  const back = play(aimed, { type: 'reselectPower' })
+  assert.equal(back.phase, 'power')
+  assert.equal(back.stones, 5)
+  const shot = choose(choose(back, 'power', 75), 'angle', 50)
+  assert.equal(play(shot, { type: 'reselectPower' }), shot)
+  assert.equal(play(shot, { type: 'land' }).phase, 'won')
 })

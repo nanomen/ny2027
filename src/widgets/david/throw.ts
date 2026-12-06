@@ -7,9 +7,10 @@ export const valley = {
   sun: { x: 317, y: 113, radius: 14 },
 }
 export const settings = {
-  power: { min: 0, max: 100, initial: 55 },
-  angle: { min: 18, max: 57, initial: 38 },
+  power: { min: 0, max: 100, initial: 80 },
+  angle: { min: 18, max: 57, initial: 45 },
 } as const
+export const recommendedPower = { min: 75, max: 90 }
 export type Step = keyof typeof settings
 type Outcome = 'hit' | 'short' | 'high' | 'low'
 export type Shot = { span: number; rise: number; end: number; outcome: Outcome }
@@ -45,8 +46,18 @@ export function arcPath(arc: Pick<Shot, 'span' | 'rise'>, end: number) {
     tip = pointAt(arc, end)
   return `M ${hand.x} ${hand.y} Q ${hand.x + (arc.span * end) / 2} ${hand.y - (arc.rise * end) / 2} ${tip.x} ${tip.y}`
 }
-export function previewPath(power: number, angle: number) {
-  return arcPath(curve(power, angle), 0.24)
+export function winningAngles(power: number) {
+  let band: { min: number; max: number } | null = null
+  for (
+    let angle: number = settings.angle.min;
+    angle <= settings.angle.max;
+    angle++
+  ) {
+    if (planShot(power, angle).outcome !== 'hit') continue
+    if (band) band.max = angle
+    else band = { min: angle, max: angle }
+  }
+  return band
 }
 
 export type Round = {
@@ -70,8 +81,14 @@ type Action =
   | { type: 'choose'; step: Step; value: number }
   | { type: 'land' }
   | { type: 'retry' }
+  | { type: 'reselectPower' }
 export function play(state: Round, action: Action): Round {
   if (action.type === 'retry') return initialRound
+  if (action.type === 'reselectPower') {
+    return state.phase === 'angle'
+      ? { ...state, phase: 'power', manual: false }
+      : state
+  }
   if (action.type === 'land') {
     if (state.phase !== 'flight') return state
     const phase =

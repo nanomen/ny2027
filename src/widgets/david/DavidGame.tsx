@@ -1,6 +1,7 @@
 import {
   useEffect,
   useEffectEvent,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -14,7 +15,9 @@ import {
   initialRound,
   play,
   pointAt,
-  previewPath,
+  planShot,
+  recommendedPower,
+  winningAngles,
   settings,
   valley,
   type Round,
@@ -32,6 +35,7 @@ const hints = {
 function Valley({ round, progress }: { round: Round; progress: number }) {
   const { hand, sun } = valley,
     { phase, power, angle, shot } = round
+  const preview = phase === 'angle' ? planShot(power, angle) : null
   const flying = phase === 'flight' && shot
   const t = flying ? shot.end * progress : 0
   const stone = flying ? pointAt(shot, t) : hand
@@ -50,8 +54,12 @@ function Valley({ round, progress }: { round: Round; progress: number }) {
       {!flying && shot && (
         <path className="david-previous" d={arcPath(shot, shot.end)} />
       )}
-      {phase === 'angle' && (
-        <path className="david-preview" d={previewPath(power, angle)} />
+      {preview && (
+        <path
+          className="david-preview"
+          data-hit={preview.outcome === 'hit'}
+          d={arcPath(preview, preview.end)}
+        />
       )}
       {flying && <path className="david-trail" d={arcPath(shot, t)} />}
       <circle className="david-stone" cx={stone.x} cy={stone.y} r="3.6" />
@@ -76,6 +84,14 @@ export function DavidGame({ onResult, onClose }: GameWidgetProps) {
   const aiming = phase === 'power' || phase === 'angle'
   const value = round[step],
     { min, max } = settings[step]
+  const selectingAngle = phase === 'angle'
+  const band = useMemo(
+    () => (selectingAngle ? winningAngles(round.power) : recommendedPower),
+    [selectingAngle, round.power],
+  )
+  const degreeHint =
+    band &&
+    (band.min === band.max ? `${band.min}°` : `${band.min}–${band.max}°`)
   const report = useEffectEvent(onResult)
   useEffect(() => {
     if (phase === 'won' || phase === 'lost') report(phase)
@@ -142,10 +158,10 @@ export function DavidGame({ onResult, onClose }: GameWidgetProps) {
             ? hints[shot.outcome]
             : 'Камешек в полёте…'
           : phase === 'angle'
-            ? 'Выбери угол. Второе нажатие отправит камешек в полёт.'
-            : shot
-              ? hints[shot.outcome]
-              : 'Цель — солнце на щите. Выбери силу на шкале или зафиксируй её кнопкой.'
+            ? band
+              ? `Подходит угол ${degreeHint}. Коснись зелёной полосы или останови на ней метку кнопкой.`
+              : 'С этой силой солнца не достать. Можно изменить силу и сохранить камешек.'
+            : `${shot ? hints[shot.outcome] : 'Цель — солнце на щите.'} Выбери силу ${recommendedPower.min}–${recommendedPower.max}% на зелёной полосе.`
       }
       result={phase === 'won' || phase === 'lost' ? phase : null}
       resultTitle={phase === 'won' ? 'В самое солнце!' : undefined}
@@ -160,23 +176,34 @@ export function DavidGame({ onResult, onClose }: GameWidgetProps) {
         dispatch({ type: 'retry' })
       }}
       controls={
-        <button
-          type="button"
-          className="ny-button"
-          aria-disabled={!aiming}
-          onKeyDown={(e) => {
-            if (e.repeat && (e.key === 'Enter' || e.key === ' '))
-              e.preventDefault()
-          }}
-          onClick={() => select(value)}
-        >
-          {phase === 'power' ? <Check /> : <Send />}
-          {phase === 'power'
-            ? 'Зафиксировать силу'
-            : phase === 'angle'
-              ? 'Бросить'
-              : 'В полёте…'}
-        </button>
+        <div className="ny-actions">
+          <button
+            type="button"
+            className="ny-button"
+            aria-disabled={!aiming}
+            onKeyDown={(e) => {
+              if (e.repeat && (e.key === 'Enter' || e.key === ' '))
+                e.preventDefault()
+            }}
+            onClick={() => select(value)}
+          >
+            {phase === 'power' ? <Check /> : <Send />}
+            {phase === 'power'
+              ? 'Зафиксировать силу'
+              : phase === 'angle'
+                ? 'Бросить'
+                : 'В полёте…'}
+          </button>
+          {selectingAngle && (
+            <button
+              className="ny-link"
+              type="button"
+              onClick={() => dispatch({ type: 'reselectPower' })}
+            >
+              Изменить силу
+            </button>
+          )}
+        </div>
       }
     >
       <Valley round={round} progress={progress} />
@@ -189,54 +216,73 @@ export function DavidGame({ onResult, onClose }: GameWidgetProps) {
               {step === 'power' ? '%' : '°'}
             </b>
           </span>
-          <input
-            type="range"
-            aria-disabled={!aiming}
-            aria-label={step === 'power' ? 'Сила броска' : 'Угол броска'}
-            aria-valuetext={`${value}${step === 'power' ? '%' : '°'}`}
-            min={min}
-            max={max}
-            value={value}
+          <span
+            className="david-slider"
             style={
               {
                 '--david-fill': ((value - min) / (max - min)) * 100 + '%',
               } as CSSProperties
             }
-            onChange={(e) =>
-              dispatch({
-                type: 'move',
-                step,
-                value: e.currentTarget.valueAsNumber,
-                manual: true,
-              })
-            }
-            onPointerDown={(e) => {
-              if (!aiming || e.button !== 0 || !e.isPrimary) return
-              pointer.current = e.pointerId
-              e.currentTarget.setPointerCapture(e.pointerId)
-              dispatch({ type: 'move', step, value, manual: true })
-            }}
-            onPointerUp={(e) => {
-              if (pointer.current === e.pointerId)
-                select(e.currentTarget.valueAsNumber)
-            }}
-            onPointerCancel={() => {
-              pointer.current = null
-            }}
-            onLostPointerCapture={() => {
-              pointer.current = null
-            }}
-            onKeyDown={(e) => {
-              if (!aiming) {
-                if (e.key !== 'Tab' && e.key !== 'Escape') e.preventDefault()
-                return
+          >
+            <span className="david-rail" aria-hidden="true">
+              {aiming && band && (
+                <span
+                  className="david-band"
+                  style={{
+                    left:
+                      100 * Math.max(0, (band.min - min - 0.5) / (max - min)) +
+                      '%',
+                    right:
+                      100 * Math.max(0, (max - band.max - 0.5) / (max - min)) +
+                      '%',
+                  }}
+                />
+              )}
+            </span>
+            <input
+              type="range"
+              aria-disabled={!aiming}
+              aria-label={step === 'power' ? 'Сила броска' : 'Угол броска'}
+              aria-valuetext={`${value}${step === 'power' ? '%' : '°'}`}
+              min={min}
+              max={max}
+              value={value}
+              onChange={(e) =>
+                dispatch({
+                  type: 'move',
+                  step,
+                  value: e.currentTarget.valueAsNumber,
+                  manual: true,
+                })
               }
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                if (!e.repeat) select(e.currentTarget.valueAsNumber)
-              }
-            }}
-          />
+              onPointerDown={(e) => {
+                if (!aiming || e.button !== 0 || !e.isPrimary) return
+                pointer.current = e.pointerId
+                e.currentTarget.setPointerCapture(e.pointerId)
+                dispatch({ type: 'move', step, value, manual: true })
+              }}
+              onPointerUp={(e) => {
+                if (pointer.current === e.pointerId)
+                  select(e.currentTarget.valueAsNumber)
+              }}
+              onPointerCancel={() => {
+                pointer.current = null
+              }}
+              onLostPointerCapture={() => {
+                pointer.current = null
+              }}
+              onKeyDown={(e) => {
+                if (!aiming) {
+                  if (e.key !== 'Tab' && e.key !== 'Escape') e.preventDefault()
+                  return
+                }
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  if (!e.repeat) select(e.currentTarget.valueAsNumber)
+                }
+              }}
+            />
+          </span>
         </label>
       </div>
     </WidgetFrame>

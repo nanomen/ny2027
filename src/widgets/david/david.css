@@ -24,6 +24,10 @@
   stroke-width: 1.8;
   stroke-dasharray: 2 4;
 }
+.david-preview[data-hit='true'] {
+  stroke: var(--ny-color-success);
+  stroke-width: 2.4;
+}
 .david-trail {
   stroke: var(--ny-palette-cream);
   stroke-dasharray: 3 3;
@@ -74,23 +78,42 @@
   touch-action: none;
   background: transparent;
 }
-.david-dial input::-webkit-slider-runnable-track {
+.david-slider,
+.david-slider input {
+  display: block;
+  position: relative;
+}
+.david-rail {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline: var(--ny-space-12);
   height: var(--ny-space-8);
+  border-radius: var(--ny-radius-pill);
+  pointer-events: none;
   background: linear-gradient(
     to right,
     var(--ny-palette-ochre) var(--david-fill),
     var(--ny-color-tint) var(--david-fill)
   );
+}
+.david-band {
+  position: absolute;
+  inset-block: calc(-1 * var(--ny-space-2));
   border-radius: var(--ny-radius-pill);
+  background: var(--ny-color-success);
+  border: var(--ny-line-fine) solid var(--ny-palette-snow);
+}
+.david-dial input::-webkit-slider-runnable-track {
+  height: var(--ny-space-8);
+  background: transparent;
 }
 .david-dial input::-moz-range-track {
   height: var(--ny-space-8);
-  background: var(--ny-color-tint);
-  border-radius: var(--ny-radius-pill);
+  background: transparent;
 }
 .david-dial input::-moz-range-progress {
-  height: var(--ny-space-8);
-  background: var(--ny-palette-ochre);
+  background: transparent;
 }
 .david-dial input::-webkit-slider-thumb {
   appearance: none;
