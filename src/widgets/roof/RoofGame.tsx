@@ -4,198 +4,131 @@ import {
   useLayoutEffect,
   useReducer,
   useRef,
-  useState,
-  type PointerEvent,
   type CSSProperties,
 } from 'react'
-import { ChevronDown, Layers3, Pause, Play } from 'lucide-react'
+import { ArrowDown, Pointer } from 'lucide-react'
+import tokens from '../../design/tokens.json'
 import type { GameWidgetProps } from '../shared/types'
 import { WidgetFrame } from '../shared/WidgetFrame'
 import {
-  cartPosition,
-  cartInLane,
-  delivered,
   initialShift,
   laneNames,
+  rows,
   tileGoal,
+  tilesRemoved,
   updateShift,
 } from './shift'
 import './roof.css'
 
 export function RoofGame({ onResult, onClose }: GameWidgetProps) {
   const [shift, dispatch] = useReducer(updateShift, initialShift)
-  const [seconds, setSeconds] = useState(0)
-  const elapsed = useRef(0)
-  const cart = useRef<HTMLSpanElement>(null)
-  const chutes = useRef<HTMLDivElement>(null)
-  const site = useRef<HTMLDivElement>(null)
-  const pointer = useRef<{ x: number; y: number } | null>(null)
-  const swiped = useRef(false)
-  const count = delivered(shift)
-  const working = shift.phase === 'working'
-  const lowering = shift.phase === 'lowering'
-  const earned =
-    lowering || shift.phase === 'won'
-      ? 'won'
-      : shift.phase === 'lost'
-        ? 'lost'
-        : null
+  const patch = useRef<HTMLDivElement>(null)
+  const lowerButton = useRef<HTMLButtonElement>(null)
+  const keyboardLift = useRef(false)
+  const count = tilesRemoved(shift)
+  const { phase, lastLift } = shift
+  const lowering = phase === 'lowering'
   const report = useEffectEvent(onResult)
-  useEffect(() => {
-    if (earned) report(earned)
-  }, [earned])
+
+  useLayoutEffect(() => {
+    if (!keyboardLift.current) return
+    keyboardLift.current = false
+    const next =
+      patch.current?.querySelector<HTMLButtonElement>('button:enabled')
+    const target = next ?? lowerButton.current
+    target?.focus()
+  }, [count])
+
   useEffect(() => {
     if (!lowering) return
-    const timer = setTimeout(() => dispatch({ type: 'landed' }), 1700)
-    return () => clearTimeout(timer)
+    report('won')
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 0
+      : parseFloat(tokens.component.roof.lowerTime.$value)
+    const timer = window.setTimeout(() => dispatch({ type: 'landed' }), delay)
+    return () => window.clearTimeout(timer)
   }, [lowering])
-  useLayoutEffect(() => {
-    if (!working) return
-    let previous = performance.now(),
-      frame = 0,
-      displayed = Math.floor(elapsed.current)
-    let previousDock = -2
-    function visibility() {
-      if (document.hidden) dispatch({ type: 'pause' })
-    }
-    document.addEventListener('visibilitychange', visibility)
-    visibility()
-    function tick(now: number) {
-      if (document.hidden) return
-      elapsed.current += Math.max(0, now - previous) / 1000
-      previous = now
-      cart.current?.style.setProperty(
-        'left',
-        ((cartPosition(elapsed.current) + 0.5) * 100) / 3 + '%',
-      )
-      const nearest = Math.round(cartPosition(elapsed.current))
-      const dock = cartInLane(nearest, elapsed.current) ? nearest : -1
-      if (chutes.current && dock !== previousDock) {
-        chutes.current.dataset.dock = String(dock)
-        previousDock = dock
-      }
-      const whole = Math.floor(elapsed.current)
-      if (whole !== displayed) {
-        displayed = whole
-        setSeconds(whole)
-      }
-      if (elapsed.current >= shift.deadline) {
-        dispatch({ type: 'timeout', elapsed: elapsed.current })
-        return
-      }
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => {
-      cancelAnimationFrame(frame)
-      document.removeEventListener('visibilitychange', visibility)
-    }
-  }, [working, shift.deadline])
-  function release(
-    e: PointerEvent<HTMLButtonElement>,
-    lane: number,
-    row: number,
-  ) {
-    const from = pointer.current
-    pointer.current = null
-    const rect = site.current?.getBoundingClientRect()
-    if (
-      !from ||
-      !rect ||
-      Math.hypot(e.clientX - from.x, e.clientY - from.y) < rect.width * 0.065
-    )
-      return
-    swiped.current = true
-    const chute = Math.max(
-      0,
-      Math.min(2, Math.floor((3 * (e.clientX - rect.left)) / rect.width)),
-    )
-    dispatch({ type: 'lift', lane, row, chute })
-  }
-  function retry() {
-    elapsed.current = 0
-    setSeconds(0)
-    dispatch({ type: 'retry' })
-  }
-  const playable =
-    shift.phase === 'working' ||
-    shift.phase === 'ready' ||
-    shift.phase === 'paused'
-  const instruction = lowering
-    ? 'Все четверо держат верёвки.'
-    : 'Снимай золотые плитки. Нажми на стопку над тачкой. Три разом дают +2 с.'
+
+  const instruction =
+    phase === 'open'
+      ? 'Проём готов! Помоги друзьям опустить носилки.'
+      : lowering
+        ? 'Друзья спускают носилки к Иисусу…'
+        : 'Нажимай на золотые плитки со значком руки, чтобы открыть проём.'
+
   return (
     <WidgetFrame
       title="Снимите крышу!"
       theme="roof"
       onClose={onClose}
-      status={`В тачке: ${count} / ${tileGoal}`}
+      status={`Снято плиток: ${count} из ${tileGoal}`}
       instruction={instruction}
-      result={
-        shift.phase === 'won' ? 'won' : shift.phase === 'lost' ? 'lost' : null
-      }
-      retry={retry}
-      message={
-        shift.phase === 'won'
-          ? 'Носилки в доме! Вместе вы успели снять всю черепицу.'
-          : `Время вышло. В тачке ${count} из ${tileGoal}. Собирай стопки, чтобы выиграть время.`
-      }
+      result={phase === 'won' ? 'won' : null}
+      retry={() => dispatch({ type: 'retry' })}
+      resultTitle="Носилки в доме!"
+      message="Друзья опустили носилки через крышу. Теперь их друг рядом с Иисусом."
       controls={
-        playable && (
+        phase === 'open' && (
           <button
-            className={working ? 'ny-link' : 'ny-button'}
-            onClick={() => dispatch({ type: working ? 'pause' : 'start' })}
+            className="ny-button"
+            ref={lowerButton}
+            onClick={() => dispatch({ type: 'lower' })}
           >
-            {working ? <Pause /> : <Play />}
-            {working
-              ? 'Пауза'
-              : shift.phase === 'paused'
-                ? 'Продолжить'
-                : 'Начать смену'}
+            <ArrowDown aria-hidden="true" /> Опустить носилки
           </button>
         )
       }
     >
-      <div className="roof-station">
-        <div className="roof-worksite" ref={site}>
-          <div className="roof-patch">
+      <div
+        className="roof-station"
+        style={
+          { '--cart-column': (lastLift?.lane ?? 1) + 0.5 } as CSSProperties
+        }
+      >
+        <div className="roof-worksite">
+          <div
+            className="roof-patch"
+            ref={patch}
+            role="group"
+            aria-label="Черепица"
+          >
             {Array.from({ length: tileGoal }, (_, i) => {
-              const lane = i % 3,
-                row = Math.floor(i / 3)
+              const lane = i % laneNames.length
+              const row = Math.floor(i / laneNames.length)
               if (row >= shift.remaining[lane]) return null
               const free = row === shift.remaining[lane] - 1
               return (
                 <button
                   key={i}
                   className="roof-shingle"
-                  data-free={free}
-                  disabled={!free || !working}
-                  aria-label={`Снять плитку: ${laneNames[lane]}, ряд ${row + 1}`}
+                  disabled={!free}
+                  aria-label={`Снять плитку ${laneNames[lane]}, ряд ${row + 1}`}
                   style={{ gridColumn: lane + 1, gridRow: row + 1 }}
-                  onPointerDown={(e) => {
-                    swiped.current = false
-                    pointer.current = { x: e.clientX, y: e.clientY }
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                  }}
-                  onPointerCancel={() => {
-                    pointer.current = null
-                    swiped.current = false
-                  }}
-                  onPointerUp={(e) => release(e, lane, row)}
-                  onClick={(e) => {
-                    if (!swiped.current || e.detail === 0)
-                      dispatch({ type: 'lift', lane, row, chute: lane })
-                    swiped.current = false
+                  onClick={(event) => {
+                    keyboardLift.current = event.detail === 0
+                    dispatch({ type: 'lift', lane, row })
                   }}
                 >
-                  {free && <ChevronDown />}
+                  {free && <Pointer aria-hidden="true" />}
                 </button>
               )
             })}
-            {lowering && (
+            {lastLift && !lowering && (
+              <i
+                key={count}
+                className="roof-flight"
+                aria-hidden="true"
+                style={{
+                  left: ((lastLift.lane + 0.5) * 100) / laneNames.length + '%',
+                  top: ((lastLift.row + 0.5) * 100) / rows + '%',
+                }}
+              />
+            )}
+            {(phase === 'open' || lowering) && (
               <div
-                className="roof-lowering"
-                aria-label="Друзья опускают носилки через открытый проём"
+                className="roof-stretcher"
+                data-lowering={lowering}
+                aria-hidden="true"
               >
                 <span className="roof-rope" />
                 <span className="roof-bed">
@@ -204,59 +137,13 @@ export function RoofGame({ onResult, onClose }: GameWidgetProps) {
               </div>
             )}
           </div>
-          {shift.lastLift && working && (
-            <i
-              className="roof-flight"
-              key={shift.lastLift.row + '-' + shift.lastLift.lane}
-              aria-hidden="true"
-              style={
-                {
-                  '--from-x': 22 + (55 * (shift.lastLift.lane + 0.5)) / 3 + '%',
-                  '--from-y':
-                    8.5 + (80.5 * (shift.lastLift.row + 0.5)) / 4 + '%',
-                  '--to-x': ((shift.lastLift.chute + 0.5) * 100) / 3 + '%',
-                } as CSSProperties
-              }
-            />
-          )}
-          {playable && (
-            <span className="roof-clock" role="timer">
-              {Math.max(0, shift.deadline - seconds)} с
-            </span>
-          )}
         </div>
-        <div className="roof-chutes" ref={chutes}>
-          {laneNames.map((name, lane) => (
-            <button
-              key={lane}
-              disabled={!working || !shift.chutes[lane]}
-              aria-label={`Передать: ${name}, плиток ${shift.chutes[lane]}`}
-              onClick={() =>
-                dispatch({ type: 'send', lane, elapsed: elapsed.current })
-              }
-            >
-              <Layers3 />
-              {shift.chutes[lane]}
-            </button>
-          ))}
-        </div>
-        <div className="roof-rail" aria-label="Движущаяся тачка">
-          <span className="roof-cart" ref={cart}>
+        <div className="roof-rail" aria-hidden="true">
+          <span className="roof-cart">
             <i />
           </span>
-          {shift.lastLane !== null && (
-            <span
-              key={count}
-              className="roof-delivery"
-              style={{ left: ((shift.lastLane + 0.5) * 100) / 3 + '%' }}
-              aria-hidden="true"
-            />
-          )}
         </div>
       </div>
-      <p className="roof-hint" aria-live="polite">
-        {shift.phase === 'paused' ? 'Смена на паузе.' : shift.hint}
-      </p>
     </WidgetFrame>
   )
 }

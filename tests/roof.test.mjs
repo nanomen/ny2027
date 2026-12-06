@@ -1,60 +1,55 @@
-import test from 'node:test'
 import assert from 'node:assert/strict'
+import test from 'node:test'
 import {
   initialShift,
+  tileGoal,
+  tilesRemoved,
   updateShift,
-  delivered,
-  cartPosition,
-  cartInLane,
 } from '../src/widgets/roof/shift.ts'
 
-const start = () => updateShift(initialShift, { type: 'start' })
-const lift = (state, lane, chute = lane) =>
-  updateShift(state, {
-    type: 'lift',
-    lane,
-    row: state.remaining[lane] - 1,
-    chute,
-  })
-const send = (state, lane, elapsed) =>
-  updateShift(state, { type: 'send', lane, elapsed })
+function lift(s, lane, row = s.remaining[lane] - 1) {
+  return updateShift(s, { type: 'lift', lane, row })
+}
 
-test('Only exposed tiles move and the crew holds at most three, including swiped tiles', () => {
-  let s = start()
-  assert.equal(updateShift(s, { type: 'lift', lane: 0, row: 1, chute: 0 }), s)
-  for (let i = 0; i < 3; i++) s = lift(s, i, 1)
-  assert.deepEqual(s.chutes, [0, 3, 0])
-  assert.deepEqual(lift(s, 0).remaining, s.remaining)
-  assert.equal(delivered(s), 0)
-  const paused = updateShift(s, { type: 'pause' })
-  assert.equal(lift(paused, 0), paused)
+test('One tap removes an exposed tile and immediately counts it', () => {
+  assert.equal(tilesRemoved(initialShift), 0)
+  const moved = lift(initialShift, 1)
+  assert.equal(tilesRemoved(moved), 1)
+  assert.deepEqual(moved.remaining, [3, 2, 3])
+  assert.equal(lift(moved, 1, 2), moved) // A second tap on the removed tile.
+  assert.equal(lift(moved, 1, 0), moved) // Still covered.
+  assert.equal(tilesRemoved(lift(moved, 1)), 2)
 })
 
-test('The drawn cart determines delivery, bonus time and late or missed loads', () => {
-  let s = start()
-  for (let i = 0; i < 3; i++) s = lift(s, 0)
-  assert.equal(cartPosition(0), 0)
-  assert.ok(cartInLane(2, 2.35))
-  const missed = send(s, 0, 2.35)
-  assert.equal(missed.deadline, 21)
-  assert.deepEqual(missed.chutes, s.chutes)
-  const hit = send(missed, 0, 4.7)
-  assert.equal(delivered(hit), 3)
-  assert.equal(hit.deadline, 23)
-  assert.equal(updateShift(hit, { type: 'timeout', elapsed: 21 }), hit)
-  assert.equal(send(s, 0, 24).phase, 'lost')
-  assert.equal(send(s, 2, 0), s)
-})
-
-test('Only complete delivery lowers the stretcher, then the game ends', () => {
-  let s = start()
-  for (let row = 0; row < 4; row++) {
-    for (let lane = 0; lane < 3; lane++) s = lift(s, lane, 0)
-    s = send(s, 0, row * 4.7)
+test('Any exposed tile can be picked in any order until the opening is clear', () => {
+  function play(s, count) {
+    assert.equal(tilesRemoved(s), count)
+    assert.equal(updateShift(s, { type: 'landed' }), s)
+    if (count === tileGoal) {
+      assert.equal(s.phase, 'open')
+      return
+    }
+    assert.equal(s.phase, 'uncovering')
+    assert.equal(updateShift(s, { type: 'lower' }), s)
+    for (const [lane, remaining] of s.remaining.entries()) {
+      if (remaining) play(lift(s, lane), count + 1)
+      else assert.equal(lift(s, lane), s)
+    }
   }
-  assert.equal(delivered(s), 12)
-  assert.equal(s.phase, 'lowering')
-  assert.equal(updateShift(s, { type: 'timeout', elapsed: 50 }), s)
-  assert.equal(updateShift(s, { type: 'landed' }).phase, 'won')
-  assert.deepEqual(updateShift(s, { type: 'retry' }), initialShift)
+  play(initialShift, 0)
+})
+
+test('After nine tiles, lowering the stretcher completes the game and a replay resets it', () => {
+  const opened = [1, 0, 1, 2, 1, 0, 0, 2, 2].reduce(
+    (s, lane) => lift(s, lane),
+    initialShift,
+  )
+  assert.equal(opened.phase, 'open')
+  const lowering = updateShift(opened, { type: 'lower' })
+  assert.equal(lowering.phase, 'lowering')
+  assert.equal(updateShift(lowering, { type: 'lower' }), lowering)
+  const won = updateShift(lowering, { type: 'landed' })
+  assert.equal(won.phase, 'won')
+  assert.equal(updateShift(won, { type: 'landed' }), won)
+  assert.equal(updateShift(won, { type: 'retry' }), initialShift)
 })
