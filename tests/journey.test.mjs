@@ -17,7 +17,7 @@ test('Only the consecutive completed stages unlock the rest of the route', () =>
 })
 
 test('A quiz requires strictly more than 60 percent of the entire block', () => {
-  for (const total of [2, 5, 8, 10, 15, 20]) {
+  for (const total of [2, 3, 5, 8, 10, 15, 20]) {
     for (let correct = 0; correct <= total; correct++) {
       assert.equal(correct >= requiredCorrect(total), correct / total > 0.6)
     }
@@ -26,10 +26,10 @@ test('A quiz requires strictly more than 60 percent of the entire block', () => 
 
 for (const [id, quiz] of Object.entries(quizzes)) {
   test(
-    id + ' has distinct questions, valid answers and a seven-answer pass mark',
+    id + ' has distinct questions, valid answers and a two-answer pass mark',
     () => {
-      assert.equal(quiz.questions.length, 10)
-      assert.equal(requiredCorrect(quiz.questions.length), 7)
+      assert.equal(quiz.questions.length, 3)
+      assert.equal(requiredCorrect(quiz.questions.length), 2)
       assert.equal(
         new Set(quiz.questions.map((q) => q.text)).size,
         quiz.questions.length,
