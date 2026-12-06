@@ -158,42 +158,6 @@
   padding: var(--ny-space-8);
   border: none;
 }
-.ny-david-art {
-  width: 100%;
-  overflow: hidden;
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-palette-peach);
-}
-.ny-david-art img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3;
-  object-fit: contain;
-}
-.ny-meter {
-  position: relative;
-  width: 90%;
-  height: var(--ny-space-24);
-  border-radius: var(--ny-radius-pill);
-  background: var(--ny-color-action);
-}
-.ny-meter i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: var(--ny-color-star);
-}
-.ny-meter span {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  height: var(--ny-space-36);
-  width: var(--ny-space-8);
-  border: var(--ny-line-strong) solid var(--ny-palette-night);
-  background: var(--ny-palette-snow);
-  border-radius: var(--ny-radius-pill);
-  transform: translate(-50%, -50%);
-}
 .ny-memory {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

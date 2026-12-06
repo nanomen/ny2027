@@ -1,72 +1,243 @@
-import { useEffect, useRef, useState } from 'react'
-import { Crosshair } from 'lucide-react'
+import {
+  useEffect,
+  useEffectEvent,
+  useReducer,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
+import { Check, Send } from 'lucide-react'
 import type { GameWidgetProps } from '../shared/types'
-import { useRound, WidgetFrame } from '../shared/WidgetFrame'
-import davidArt from '../../assets/david.webp'
-const target = { from: 0.55, to: 0.79 }
+import { WidgetFrame } from '../shared/WidgetFrame'
+import {
+  arcPath,
+  initialRound,
+  play,
+  pointAt,
+  previewPath,
+  settings,
+  valley,
+  type Round,
+  type Step,
+} from './throw'
+import valleyArt from '../../assets/david-valley.webp'
+import './david.css'
+
+const hints = {
+  short: 'Недолёт. Попробуй больше силы.',
+  low: 'Ниже солнца. Добавь силы или подними дугу.',
+  high: 'Выше солнца. Опусти дугу.',
+  hit: 'В самое солнце!',
+}
+function Valley({ round, progress }: { round: Round; progress: number }) {
+  const { hand, sun } = valley,
+    { phase, power, angle, shot } = round
+  const flying = phase === 'flight' && shot
+  const t = flying ? shot.end * progress : 0
+  const stone = flying ? pointAt(shot, t) : hand
+  return (
+    <svg
+      className="david-valley"
+      viewBox={`0 0 ${valley.width} ${valley.height}`}
+      role="img"
+      aria-label="Давид слева, Голиаф справа. Цель — золотое солнце на щите."
+    >
+      <image href={valleyArt} width={valley.width} height={valley.height} />
+      <g className="david-target" transform={`translate(${sun.x} ${sun.y})`}>
+        <circle r={sun.radius} strokeDasharray="3 4" />
+        <path d="M0 -20v5m0 30v5m-20-20h5m30 0h5" />
+      </g>
+      {!flying && shot && (
+        <path className="david-previous" d={arcPath(shot, shot.end)} />
+      )}
+      {phase === 'angle' && (
+        <path className="david-preview" d={previewPath(power, angle)} />
+      )}
+      {flying && <path className="david-trail" d={arcPath(shot, t)} />}
+      <circle className="david-stone" cx={stone.x} cy={stone.y} r="3.6" />
+      {flying && progress === 1 && (
+        <circle
+          className="david-impact"
+          cx={stone.x}
+          cy={stone.y}
+          r={shot.outcome === 'hit' ? 11 : 7}
+        />
+      )}
+    </svg>
+  )
+}
+
 export function DavidGame({ onResult, onClose }: GameWidgetProps) {
-  const { result, finish, reset } = useRound(onResult)
-  const [stones, setStones] = useState(5)
-  const [round, setRound] = useState(0)
-  const indicator = useRef<HTMLSpanElement>(null)
-  const position = useRef(0)
+  const [round, dispatch] = useReducer(play, initialRound)
+  const [progress, setProgress] = useState(0)
+  const pointer = useRef<number | null>(null)
+  const { phase, manual, stones, shot } = round
+  const step: Step = phase === 'power' ? 'power' : 'angle'
+  const aiming = phase === 'power' || phase === 'angle'
+  const value = round[step],
+    { min, max } = settings[step]
+  const report = useEffectEvent(onResult)
   useEffect(() => {
-    if (result) return
-    const started = performance.now()
-    let id = 0
-    function tick(time: number) {
-      const phase = ((time - started) / 1250) % 2
-      position.current = phase <= 1 ? phase : 2 - phase
-      indicator.current?.style.setProperty('left', position.current * 100 + '%')
-      id = requestAnimationFrame(tick)
-    }
-    id = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(id)
-  }, [result, round])
-  function throwStone() {
-    if (position.current >= target.from && position.current <= target.to) {
-      finish('won')
+    if (phase === 'won' || phase === 'lost') report(phase)
+  }, [phase])
+  const readDial = useEffectEvent(() => round[step])
+  useEffect(() => {
+    if (
+      !aiming ||
+      manual ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
       return
+    let position = (readDial() - min) / (max - min),
+      previous = performance.now(),
+      frame = 0
+    function sweep(now: number) {
+      const dt = document.hidden ? 0 : Math.min(now - previous, 50)
+      previous = now
+      position = (position + dt / 1800) % 2
+      const fraction = position <= 1 ? position : 2 - position
+      dispatch({ type: 'move', step, value: min + fraction * (max - min) })
+      frame = requestAnimationFrame(sweep)
     }
-    const left = stones - 1
-    setStones(left)
-    if (!left) finish('lost')
+    frame = requestAnimationFrame(sweep)
+    return () => cancelAnimationFrame(frame)
+  }, [aiming, manual, step, min, max])
+  useEffect(() => {
+    if (phase !== 'flight' || !shot) return
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)')
+      .matches
+      ? 0
+      : 680 + shot.end * 480
+    let elapsed = 0,
+      previous = performance.now(),
+      frame = 0
+    function animate(now: number) {
+      if (!document.hidden) elapsed += Math.min(now - previous, 64)
+      previous = now
+      setProgress(duration ? Math.min(1, elapsed / duration) : 1)
+      if (elapsed >= duration + 360) {
+        dispatch({ type: 'land' })
+        return
+      }
+      frame = requestAnimationFrame(animate)
+    }
+    frame = requestAnimationFrame(animate)
+    return () => cancelAnimationFrame(frame)
+  }, [phase, shot])
+  function select(chosen: number) {
+    if (!aiming) return
+    pointer.current = null
+    if (step === 'angle') setProgress(0)
+    dispatch({ type: 'choose', step, value: chosen })
   }
   return (
     <WidgetFrame
       title="Давид и Голиаф"
       theme="david"
-      instruction="Нажми «Бросить», когда белая метка окажется в золотой зоне."
-      status={(stones < 5 ? 'Мимо! ' : '') + 'Камешки: ' + stones + ' / 5'}
-      result={result}
       onClose={onClose}
+      status={`Камешки: ${stones} / 5${phase === 'angle' || phase === 'flight' ? ` · Сила ${round.power}%` : ''}`}
+      instruction={
+        phase === 'flight'
+          ? progress === 1 && shot
+            ? hints[shot.outcome]
+            : 'Камешек в полёте…'
+          : phase === 'angle'
+            ? 'Выбери угол. Второе нажатие отправит камешек в полёт.'
+            : shot
+              ? hints[shot.outcome]
+              : 'Цель — солнце на щите. Выбери силу на шкале или зафиксируй её кнопкой.'
+      }
+      result={phase === 'won' || phase === 'lost' ? phase : null}
+      resultTitle={phase === 'won' ? 'В самое солнце!' : undefined}
       message={
-        result === 'won'
-          ? 'Меткий бросок! Великан повержен.'
+        phase === 'won'
+          ? 'Камешек звонко стукнул о щит Голиафа. Дорога открыта!'
           : 'Камешки закончились. В ручье найдётся ещё пять.'
       }
       retry={() => {
-        setStones(5)
-        setRound((r) => r + 1)
-        reset()
+        pointer.current = null
+        setProgress(0)
+        dispatch({ type: 'retry' })
       }}
       controls={
-        <button className="ny-button" onClick={throwStone}>
-          <Crosshair /> Бросить
+        <button
+          type="button"
+          className="ny-button"
+          aria-disabled={!aiming}
+          onKeyDown={(e) => {
+            if (e.repeat && (e.key === 'Enter' || e.key === ' '))
+              e.preventDefault()
+          }}
+          onClick={() => select(value)}
+        >
+          {phase === 'power' ? <Check /> : <Send />}
+          {phase === 'power'
+            ? 'Зафиксировать силу'
+            : phase === 'angle'
+              ? 'Бросить'
+              : 'В полёте…'}
         </button>
       }
     >
-      <div className="ny-david-art">
-        <img src={davidArt} alt="Давид и великан со щитом" />
-      </div>
-      <div className="ny-meter" aria-label="Шкала броска">
-        <i
-          style={{
-            left: target.from * 100 + '%',
-            width: (target.to - target.from) * 100 + '%',
-          }}
-        />
-        <span ref={indicator} />
+      <Valley round={round} progress={progress} />
+      <div className="david-dial" data-phase={phase}>
+        <label>
+          <span className="david-readout">
+            <span>{step === 'power' ? '1 из 2 · Сила' : '2 из 2 · Угол'}</span>
+            <b>
+              {value}
+              {step === 'power' ? '%' : '°'}
+            </b>
+          </span>
+          <input
+            type="range"
+            aria-disabled={!aiming}
+            aria-label={step === 'power' ? 'Сила броска' : 'Угол броска'}
+            aria-valuetext={`${value}${step === 'power' ? '%' : '°'}`}
+            min={min}
+            max={max}
+            value={value}
+            style={
+              {
+                '--david-fill': ((value - min) / (max - min)) * 100 + '%',
+              } as CSSProperties
+            }
+            onChange={(e) =>
+              dispatch({
+                type: 'move',
+                step,
+                value: e.currentTarget.valueAsNumber,
+                manual: true,
+              })
+            }
+            onPointerDown={(e) => {
+              if (!aiming || e.button !== 0 || !e.isPrimary) return
+              pointer.current = e.pointerId
+              e.currentTarget.setPointerCapture(e.pointerId)
+              dispatch({ type: 'move', step, value, manual: true })
+            }}
+            onPointerUp={(e) => {
+              if (pointer.current === e.pointerId)
+                select(e.currentTarget.valueAsNumber)
+            }}
+            onPointerCancel={() => {
+              pointer.current = null
+            }}
+            onLostPointerCapture={() => {
+              pointer.current = null
+            }}
+            onKeyDown={(e) => {
+              if (!aiming) {
+                if (e.key !== 'Tab' && e.key !== 'Escape') e.preventDefault()
+                return
+              }
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                if (!e.repeat) select(e.currentTarget.valueAsNumber)
+              }
+            }}
+          />
+        </label>
       </div>
     </WidgetFrame>
   )
