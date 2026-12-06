@@ -44,14 +44,14 @@ test('Manual adjustments survive pending sweep ticks and a retry starts fresh', 
   }
   assert.deepEqual(play(state, { type: 'retry' }), initialRound)
 })
-test('The displayed flight stops at the target, the ground or the edge; both settings change the outcome', () => {
+test('The displayed flight stops at the marked forehead, the ground or the edge; both settings change the outcome', () => {
   const hit = planShot(75, 50)
   assert.equal(hit.outcome, 'hit')
   assert.deepEqual(pointAt(hit, 0), valley.hand)
   const contact = pointAt(hit, hit.end)
   assert.ok(
-    Math.hypot(contact.x - valley.sun.x, contact.y - valley.sun.y) <=
-      valley.sun.radius,
+    Math.hypot(contact.x - valley.forehead.x, contact.y - valley.forehead.y) <=
+      valley.forehead.radius,
   )
   const short = planShot(0, 50)
   assert.equal(short.outcome, 'short')
@@ -77,7 +77,7 @@ test('The guide matches the actual hit test for every setting and the starting s
 })
 
 test('A player can change an unreachable power without using a stone, then win in two taps', () => {
-  const aimed = choose(initialRound, 'power', 55)
+  const aimed = choose(initialRound, 'power', 35)
   assert.equal(winningAngles(aimed.power), null)
   const back = play(aimed, { type: 'reselectPower' })
   assert.equal(back.phase, 'power')

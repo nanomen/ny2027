@@ -28,12 +28,12 @@ import './david.css'
 
 const hints = {
   short: 'Недолёт. Попробуй больше силы.',
-  low: 'Ниже солнца. Добавь силы или подними дугу.',
-  high: 'Выше солнца. Опусти дугу.',
-  hit: 'В самое солнце!',
+  low: 'Камешек прошёл ниже отметки.',
+  high: 'Камешек пролетел выше отметки.',
+  hit: 'Прямо в лоб!',
 }
 function Valley({ round, progress }: { round: Round; progress: number }) {
-  const { hand, sun } = valley,
+  const { hand, forehead } = valley,
     { phase, power, angle, shot } = round
   const preview = phase === 'angle' ? planShot(power, angle) : null
   const flying = phase === 'flight' && shot
@@ -44,12 +44,14 @@ function Valley({ round, progress }: { round: Round; progress: number }) {
       className="david-valley"
       viewBox={`0 0 ${valley.width} ${valley.height}`}
       role="img"
-      aria-label="Давид слева, Голиаф справа. Цель — золотое солнце на щите."
+      aria-label="Слева Давид, справа Голиаф. Великан наклонился к Давиду и хохочет. Пунктирный круг отмечает его лоб."
     >
       <image href={valleyArt} width={valley.width} height={valley.height} />
-      <g className="david-target" transform={`translate(${sun.x} ${sun.y})`}>
-        <circle r={sun.radius} strokeDasharray="3 4" />
-        <path d="M0 -20v5m0 30v5m-20-20h5m30 0h5" />
+      <g
+        className="david-target"
+        transform={`translate(${forehead.x} ${forehead.y})`}
+      >
+        <circle r={forehead.radius} strokeDasharray="3 4" />
       </g>
       {!flying && shot && (
         <path className="david-previous" d={arcPath(shot, shot.end)} />
@@ -160,14 +162,14 @@ export function DavidGame({ onResult, onClose }: GameWidgetProps) {
           : phase === 'angle'
             ? band
               ? `Подходит угол ${degreeHint}. Коснись зелёной полосы или останови на ней метку кнопкой.`
-              : 'С этой силой солнца не достать. Можно изменить силу и сохранить камешек.'
-            : `${shot ? hints[shot.outcome] : 'Цель — солнце на щите.'} Выбери силу ${recommendedPower.min}–${recommendedPower.max}% на зелёной полосе.`
+              : 'При такой силе камешек не долетит до отметки. Можно изменить силу и сохранить камешек.'
+            : `${shot ? hints[shot.outcome] : 'Цель — лоб Голиафа.'} Выбери силу ${recommendedPower.min}–${recommendedPower.max}% на зелёной полосе.`
       }
       result={phase === 'won' || phase === 'lost' ? phase : null}
-      resultTitle={phase === 'won' ? 'В самое солнце!' : undefined}
+      resultTitle={phase === 'won' ? 'Прямо в лоб!' : undefined}
       message={
         phase === 'won'
-          ? 'Камешек звонко стукнул о щит Голиафа. Дорога открыта!'
+          ? 'Голиаф перестал смеяться. Давид победил великана одним камешком!'
           : 'Камешки закончились. В ручье найдётся ещё пять.'
       }
       retry={() => {

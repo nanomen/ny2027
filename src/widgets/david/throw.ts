@@ -4,7 +4,7 @@ export const valley = {
   height: 225,
   ground: 207,
   hand: { x: 79, y: 127 },
-  sun: { x: 317, y: 113, radius: 14 },
+  forehead: { x: 194, y: 49, radius: 10 },
 }
 export const settings = {
   power: { min: 0, max: 100, initial: 80 },
@@ -23,22 +23,31 @@ export function pointAt(shot: Pick<Shot, 'span' | 'rise'>, t: number) {
 }
 function curve(power: number, angle: number) {
   const span = 362 * (power / 100) ** 0.62
-  return { span, rise: span * Math.tan((angle * Math.PI) / 180) }
+  // Map the arc dial to a height on the illustrated board.
+  const tilt =
+    (angle - settings.angle.min) / (settings.angle.max - settings.angle.min)
+  return { span, rise: span * (0.7 + 0.8 * tilt) }
 }
 export function planShot(power: number, angle: number): Shot {
   const arc = curve(power, angle)
-  const { hand, sun, width } = valley
+  const { hand, forehead, width } = valley
   if (arc.span === 0) return { ...arc, end: 1, outcome: 'short' }
   const end = Math.min(1, (width - hand.x) / arc.span)
   for (let i = 0; i <= 240; i++) {
     const t = (end * i) / 240
     const point = pointAt(arc, t)
-    if (Math.hypot(point.x - sun.x, point.y - sun.y) <= sun.radius)
+    if (
+      Math.hypot(point.x - forehead.x, point.y - forehead.y) <= forehead.radius
+    )
       return { ...arc, end: t, outcome: 'hit' }
   }
-  const atSun = (sun.x - hand.x) / arc.span
+  const atTarget = (forehead.x - hand.x) / arc.span
   const outcome =
-    atSun > 1 ? 'short' : pointAt(arc, atSun).y < sun.y ? 'high' : 'low'
+    atTarget > 1
+      ? 'short'
+      : pointAt(arc, atTarget).y < forehead.y
+        ? 'high'
+        : 'low'
   return { ...arc, end, outcome }
 }
 export function arcPath(arc: Pick<Shot, 'span' | 'rise'>, end: number) {
