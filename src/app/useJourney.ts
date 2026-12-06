@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { route, type StageId } from '../content/journey'
+import { completedStageCount, route, type StageId } from '../content/journey'
 
 const key = 'ny2027.journey.v1'
 function read(): StageId[] {
@@ -13,7 +13,9 @@ function read(): StageId[] {
 export function useJourney() {
   const [finished, setFinished] = useState<StageId[]>(read)
   const complete = useCallback((id: StageId) => {
-    setFinished((old) => (old.includes(id) ? old : [...old, id]))
+    setFinished((old) =>
+      route[completedStageCount(old)] === id ? [...old, id] : old,
+    )
   }, [])
   useEffect(() => {
     const stored = read()
@@ -37,9 +39,11 @@ export function useJourney() {
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
   }, [])
+  const count = completedStageCount(finished)
   return {
-    finished,
+    count,
+    next: route[count],
     complete,
-    unlocked: route.every((id) => finished.includes(id)),
+    unlocked: count === route.length,
   }
 }

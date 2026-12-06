@@ -133,7 +133,7 @@ img {
 }
 .header-row nav a:hover,
 .brand:hover,
-.card-action:hover,
+.card-action:not(:disabled):hover,
 .text-action:hover {
   color: var(--ny-color-accent);
 }
@@ -295,6 +295,24 @@ h1 em {
   flex-direction: column;
   background: var(--ny-color-background);
 }
+.chapter[data-state='current'] {
+  border-color: var(--ny-component-card-currentBorder);
+  box-shadow: 0 0 0 var(--ny-line-fine) var(--ny-component-card-currentBorder);
+}
+.chapter[data-state='locked'] {
+  background: var(--ny-color-surface);
+}
+.chapter[data-state='locked'] .chapter-art > :is(img, .quiz-art) {
+  filter: saturate(var(--ny-component-card-lockedSaturation));
+  opacity: var(--ny-component-card-lockedArtOpacity);
+}
+.card-action:disabled {
+  color: var(--ny-color-secondary);
+  text-align: start;
+}
+.card-action svg {
+  flex-shrink: 0;
+}
 .chapter-art {
   position: relative;
   height: var(--ny-layout-art-height);
@@ -306,6 +324,7 @@ h1 em {
   object-fit: cover;
 }
 .chapter-no,
+.stage-current,
 .finished {
   position: absolute;
   top: var(--ny-space-14);
@@ -319,10 +338,22 @@ h1 em {
   left: var(--ny-space-14);
   font-variant-numeric: tabular-nums;
 }
+.stage-current,
 .finished {
   right: var(--ny-space-14);
   gap: var(--ny-space-4);
   color: var(--ny-color-success);
+}
+.stage-current {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ny-component-button-text);
+  background: var(--ny-component-button-fill);
+  font-weight: var(--ny-type-weight-bold);
+}
+.stage-current svg {
+  width: var(--ny-space-14);
+  height: var(--ny-space-14);
 }
 .chapter-copy,
 .quiz-body {
@@ -430,6 +461,33 @@ h1 em {
   gap: var(--ny-space-8);
   font-size: var(--ny-type-size-label);
   color: var(--ny-color-accent);
+}
+.quiz-progress {
+  display: block;
+  width: 100%;
+  height: var(--ny-space-4);
+  margin-block: var(--ny-space-12);
+  border: 0;
+  border-radius: var(--ny-radius-pill);
+  overflow: hidden;
+  appearance: none;
+  background: var(--ny-color-line);
+}
+.quiz-progress::-webkit-progress-bar {
+  background: var(--ny-color-line);
+}
+.quiz-progress::-webkit-progress-value {
+  background: var(--ny-color-accent);
+}
+.quiz-progress::-moz-progress-bar {
+  background: var(--ny-color-accent);
+}
+.quiz-score p {
+  font-size: var(--ny-type-size-body);
+}
+.chapter-copy .quiz-rule {
+  margin-top: var(--ny-space-8);
+  font-size: var(--ny-type-size-small);
 }
 .quiz-body h3 {
   font-size: var(--ny-type-size-medium);

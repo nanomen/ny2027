@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowRight,
@@ -13,10 +13,10 @@ import {
   Star,
 } from 'lucide-react'
 import {
-  art,
   games,
   isQuiz,
   quizzes,
+  requiredCorrect,
   route,
   type GameId,
   type QuizId,
@@ -25,6 +25,12 @@ import { GameDialog } from './GameDialog'
 import { Quiz } from './Quiz'
 import { useJourney } from './useJourney'
 const Letter = lazy(() => import('../content/Letter'))
+
+const artFiles = import.meta.glob<string>('../assets/*.webp', {
+  import: 'default',
+  eager: true,
+})
+const art = (name: string) => artFiles['../assets/' + name + '.webp']
 
 function Starburst({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={'starburst ' + className} />
@@ -46,11 +52,25 @@ function QuizArt({ second }: { second: boolean }) {
   )
 }
 export function App() {
-  const { finished, complete, unlocked } = useJourney()
+  const { count, next, complete, unlocked } = useJourney()
   const [active, setActive] = useState<GameId | null>(null)
   const [quiz, setQuiz] = useState<QuizId | null>(null)
   const [opened, setOpened] = useState(false)
-  const next = route.find((id) => !finished.includes(id))
+  const advanced = useRef(false)
+
+  function closeGame() {
+    setActive(null)
+    if (!advanced.current) return
+    advanced.current = false
+    const destination = next ? 'stage-' + next : 'letter'
+    requestAnimationFrame(() => {
+      const card = document.getElementById(destination)
+      card
+        ?.querySelector<HTMLElement>('button:enabled')
+        ?.focus({ preventScroll: true })
+      card?.scrollIntoView({ block: 'nearest' })
+    })
+  }
   return (
     <>
       <header className="site-header">
@@ -71,9 +91,9 @@ export function App() {
           </nav>
           <span
             className="header-progress"
-            aria-label={'Пройдено ' + finished.length + ' из 5'}
+            aria-label={'Пройдено ' + count + ' из 5'}
           >
-            <Star /> {finished.length} из 5
+            <Star /> {count} из 5
           </span>
         </div>
       </header>
@@ -91,20 +111,14 @@ export function App() {
               <Starburst className="title-star" />
             </h1>
             <p>
-              Выиграй три библейские игры и пройди два квиза. Тогда откроется
-              твоё новогоднее письмо.
+              Пройди по порядку три игры и два библейских квиза. В конце
+              откроется твоё новогоднее письмо.
             </p>
             <a
               className="primary"
-              href={
-                next
-                  ? finished.length
-                    ? '#stage-' + next
-                    : '#route'
-                  : '#letter'
-              }
+              href={next ? (count ? '#stage-' + next : '#route') : '#letter'}
             >
-              {finished.length
+              {count
                 ? unlocked
                   ? 'К открытке'
                   : 'Продолжить путь'
@@ -136,12 +150,22 @@ export function App() {
             {route.map((id, i) => {
               const question = isQuiz(id)
               const data = question ? quizzes[id] : games[id]
-              const done = finished.includes(id)
+              const done = i < count
+              const locked = i > count
+              const state = done ? 'done' : locked ? 'locked' : 'current'
+              const previous = route[i - 1]
+              const previousTitle =
+                locked &&
+                (isQuiz(previous)
+                  ? quizzes[previous].title
+                  : games[previous].title)
               return (
                 <article
                   key={id}
                   id={'stage-' + id}
                   className={'chapter chapter-' + id}
+                  data-state={state}
+                  aria-current={id === next ? 'step' : undefined}
                 >
                   <div className="chapter-art">
                     {question ? (
@@ -158,10 +182,17 @@ export function App() {
                         Пройдено
                       </span>
                     )}
+                    {id === next && (
+                      <span className="stage-current">
+                        <Star />
+                        Твой ход
+                      </span>
+                    )}
                   </div>
-                  {question && quiz === id ? (
+                  {question && !locked && quiz === id ? (
                     <Quiz
                       id={id}
+                      nextStageId={route[i + 1]}
                       onExit={() => setQuiz(null)}
                       complete={() => complete(id)}
                     />
@@ -171,20 +202,39 @@ export function App() {
                         {question ? <BookOpen /> : <Gamepad2 />}
                         {question ? 'Квиз' : 'Игра'}
                         <i />
-                        {question ? '2 вопроса' : games[id].kind}
+                        {question
+                          ? `Вопросов: ${quizzes[id].questions.length}`
+                          : games[id].kind}
                       </div>
                       <h3>{data.title}</h3>
                       <p>{data.intro}</p>
+                      {question && (
+                        <p className="quiz-rule">
+                          Для зачёта —{' '}
+                          {requiredCorrect(quizzes[id].questions.length)} из{' '}
+                          {quizzes[id].questions.length}.
+                        </p>
+                      )}
                       <button
                         className="card-action"
+                        disabled={locked}
                         onClick={() => (question ? setQuiz(id) : setActive(id))}
                       >
-                        {done
-                          ? 'Пройти ещё раз'
-                          : question
-                            ? 'Ответить'
-                            : 'Играть'}
-                        <ArrowRight />
+                        {locked ? (
+                          <>
+                            <LockKeyhole />
+                            Сначала «{previousTitle}»
+                          </>
+                        ) : (
+                          <>
+                            {done
+                              ? 'Пройти ещё раз'
+                              : question
+                                ? 'Ответить'
+                                : 'Играть'}
+                            <ArrowRight />
+                          </>
+                        )}
                       </button>
                     </div>
                   )}
@@ -217,7 +267,7 @@ export function App() {
                   </p>
                   <span className="letter-status">
                     <LockKeyhole />
-                    Пройдено {finished.length} из 5
+                    Пройдено {count} из 5
                   </span>
                 </>
               )}
@@ -246,12 +296,15 @@ export function App() {
         </a>
         <span>С любовью к друзьям · 2027</span>
       </footer>
-      {active && (
+      {active && route.indexOf(active) <= count && (
         <GameDialog
           game={active}
-          onClose={() => setActive(null)}
+          onClose={closeGame}
           onResult={(outcome) => {
-            if (outcome === 'won') complete(active)
+            if (outcome === 'won' && active === next) {
+              advanced.current = true
+              complete(active)
+            }
           }}
         />
       )}

@@ -121,6 +121,9 @@
   --ny-component-button-radius: var(--ny-radius-pill);
   --ny-component-card-border: var(--ny-color-line);
   --ny-component-card-radius: var(--ny-radius-card);
+  --ny-component-card-lockedSaturation: 0.2;
+  --ny-component-card-lockedArtOpacity: 0.7;
+  --ny-component-card-currentBorder: var(--ny-color-accent);
   --ny-component-quizArt-orbitOpacity: 0.19;
   --ny-component-quizArt-symbolAngle: -10deg;
   --ny-component-quizArt-symbolStroke: 1.25;
