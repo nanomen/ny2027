@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { placeTier } from '../src/widgets/babel/stack.ts'
+import {
+  dropTier,
+  axisFor,
+  windFor,
+  floorGoal,
+  foundation,
+} from '../src/widgets/babel/stack.ts'
 import {
   initialWatch,
   updateWatch,
@@ -18,14 +24,30 @@ test('The new games continue saved five-stage journeys', () => {
   )
 })
 
-test('Babel keeps only the overlap, snaps near-perfect drops and rejects misses', () => {
-  const top = { left: 28, width: 20 }
-  assert.deepEqual(placeTier(top, 29), top)
-  assert.deepEqual(placeTier(top, 17), { left: 28, width: 9 })
-  assert.deepEqual(placeTier(top, 34), { left: 34, width: 14 })
-  assert.equal(placeTier(top, 48), null)
-  assert.equal(placeTier({ left: 48, width: 1 }, 49), null)
-  assert.equal(placeTier(top, 5), null)
+test('Babel changes axes on floor three and previews drift from floor five', () => {
+  assert.equal(floorGoal, 8)
+  assert.deepEqual([1, 2, 3, 4, 5].map(axisFor), ['x', 'x', 'z', 'x', 'z'])
+  assert.equal(windFor(4), 0)
+  assert.notEqual(windFor(5), 0)
+  assert.ok(Math.abs(windFor(100)) <= 8)
+})
+
+test('Each axis clips separately and two precise landings restore the narrowest side', () => {
+  const clipped = dropTier(foundation, 'x', foundation.x + 10, 0)
+  assert.equal(clipped.tier.width, 32)
+  assert.equal(clipped.tier.depth, 42)
+  const narrower = dropTier(clipped.tier, 'z', foundation.z - 6, 1)
+  assert.equal(narrower.tier.depth, 36)
+  assert.equal(narrower.streak, 0)
+  const first = dropTier(narrower.tier, 'z', narrower.tier.z, 0)
+  const second = dropTier(first.tier, 'x', first.tier.x, first.streak)
+  assert.equal(second.tier.width, 38)
+  assert.equal(second.streak, 0)
+  assert.ok(second.recovered)
+  assert.equal(
+    dropTier(foundation, 'z', foundation.z + foundation.depth, 0),
+    null,
+  )
 })
 
 test('Eutychus needs three sleeping calls; completed rounds ignore stale events', () => {

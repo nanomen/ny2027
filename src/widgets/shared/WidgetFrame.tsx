@@ -14,6 +14,8 @@ type Props = GameWidgetProps & {
   theme: string
   status: string
   children: ReactNode
+  resultAction?: ReactNode
+  resultTitle?: string
   controls?: ReactNode
   result: GameResult | null
   message: string
@@ -26,6 +28,8 @@ export function WidgetFrame({
   status,
   children,
   controls,
+  resultAction,
+  resultTitle,
   result,
   message,
   retry,
@@ -75,7 +79,10 @@ export function WidgetFrame({
         {result ? (
           <div className="ny-result" role="status">
             <Sparkles className="ny-result-icon" />
-            <h2>{result === 'won' ? 'Получилось!' : 'Ещё одна попытка?'}</h2>
+            <h2>
+              {resultTitle ??
+                (result === 'won' ? 'Получилось!' : 'Ещё одна попытка?')}
+            </h2>
             <p>{message}</p>
             <div className="ny-actions">
               {result === 'won' && onClose && (
@@ -83,6 +90,7 @@ export function WidgetFrame({
                   Вернуться к маршруту
                 </button>
               )}
+              {resultAction}
               <button
                 className={result === 'lost' ? 'ny-button' : 'ny-link'}
                 onClick={retry}

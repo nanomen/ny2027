@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   DavidGame,
   NoahGame,
@@ -6,13 +6,39 @@ import {
   BabelGame,
   EutychusGame,
   type GameResult,
+  type GameWidgetProps,
 } from '../widgets'
 import { games, type GameId } from '../content/journey'
+const heightKey = 'ny2027.babel.best'
+function readBest() {
+  try {
+    const value = Number(localStorage.getItem(heightKey))
+    return Number.isSafeInteger(value) && value > 0 ? value : 0
+  } catch {
+    return 0
+  }
+}
+function PortalBabel(props: GameWidgetProps) {
+  const [initialBest] = useState(readBest)
+  return (
+    <BabelGame
+      {...props}
+      initialBest={initialBest}
+      onBestChange={(height) => {
+        try {
+          localStorage.setItem(heightKey, String(Math.max(height, readBest())))
+        } catch {
+          /* optional storage */
+        }
+      }}
+    />
+  )
+}
 const widgets = {
   david: DavidGame,
   noah: NoahGame,
   roof: RoofGame,
-  babel: BabelGame,
+  babel: PortalBabel,
   eutychus: EutychusGame,
 }
 export function GameDialog({

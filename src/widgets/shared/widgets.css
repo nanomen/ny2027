@@ -46,7 +46,6 @@
 }
 .ny-stage-top,
 .ny-actions,
-.ny-roof-controls,
 .ny-icon-button,
 .ny-button,
 .ny-result,
@@ -225,68 +224,4 @@
 }
 .ny-memory-card small {
   font-size: var(--ny-type-size-micro);
-}
-.ny-roof-board {
-  display: grid;
-  width: var(--ny-layout-board-edge);
-  aspect-ratio: 1;
-  grid-template: repeat(4, 1fr) / repeat(4, 1fr);
-  gap: var(--ny-space-3);
-  padding: var(--ny-space-4);
-  border-radius: var(--ny-radius-control);
-  background: var(--ny-palette-soil);
-}
-.ny-opening,
-.ny-tile {
-  display: grid;
-  place-items: center;
-}
-.ny-opening {
-  z-index: 0;
-  background: var(--ny-color-star);
-  color: var(--ny-palette-soil);
-  border-radius: var(--ny-radius-small);
-}
-.ny-opening svg,
-.ny-tile svg {
-  width: var(--ny-space-24);
-  height: var(--ny-space-24);
-  pointer-events: none;
-}
-.ny-tile {
-  z-index: 1;
-  touch-action: none;
-  border: var(--ny-line-strong) solid var(--ny-palette-tileDark);
-  border-radius: var(--ny-radius-small);
-  background: repeating-linear-gradient(
-    0deg,
-    var(--ny-palette-tile),
-    var(--ny-palette-tile) var(--ny-space-12),
-    var(--ny-palette-tileLight) var(--ny-space-14)
-  );
-  color: var(--ny-palette-night);
-}
-.ny-tile[aria-pressed='true'] {
-  outline: var(--ny-space-3) solid var(--ny-palette-cream);
-  outline-offset: calc(-1 * var(--ny-space-4));
-}
-.ny-roof-controls {
-  gap: var(--ny-space-8);
-}
-
-.ny-target-marker {
-  display: grid;
-  justify-items: end;
-  align-items: start;
-  padding: var(--ny-space-4);
-  z-index: 2;
-  pointer-events: none;
-  border: var(--ny-line-strong) dashed var(--ny-color-star);
-  border-radius: var(--ny-radius-small);
-}
-.ny-target-marker svg {
-  width: var(--ny-space-14);
-  height: var(--ny-space-14);
-  fill: var(--ny-color-star);
-  color: var(--ny-palette-soil);
 }

@@ -1,10 +1,10 @@
 .ny-babel-sky {
   isolation: isolate;
   position: relative;
-  overflow: hidden;
   width: 100%;
   max-height: 85%;
   aspect-ratio: var(--ny-component-babel-sceneRatio);
+  overflow: hidden;
   border-radius: var(--ny-radius-control);
   background: var(--ny-palette-cream);
 }
@@ -12,34 +12,63 @@
   content: '';
   position: absolute;
   inset: 0;
+  z-index: -1;
   background: url('../../assets/babel.webp') center / cover;
   opacity: var(--ny-component-babel-sceneryOpacity);
 }
-.ny-babel-sky::after {
-  content: '';
+.ny-babel-sky > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ny-babel-sky polygon {
+  stroke: var(--ny-palette-soil);
+  stroke-linejoin: round;
+}
+.babel-wall-left {
+  fill: var(--ny-palette-tile);
+}
+.babel-wall-right {
+  fill: var(--ny-palette-clay);
+}
+.babel-slab {
+  fill: var(--ny-palette-tileLight);
+}
+.babel-joint {
+  stroke: var(--ny-palette-tileDark);
+}
+.babel-moving .babel-slab {
+  fill: var(--ny-palette-gold);
+}
+.babel-moving .babel-wall-left {
+  fill: var(--ny-palette-ochre);
+}
+.ny-babel-sky .babel-shadow {
+  fill: var(--ny-palette-shadow);
+  stroke: var(--ny-palette-night);
+  stroke-width: 1.7;
+  stroke-dasharray: 4 3;
+}
+.babel-weather {
   position: absolute;
-  inset: 94% 0 0;
-  background: var(--ny-palette-soil);
+  top: var(--ny-space-8);
+  left: var(--ny-space-8);
+  display: flex;
+  align-items: center;
+  gap: var(--ny-space-4);
+  color: var(--ny-palette-soil);
+  background: var(--ny-palette-cream);
+  border-radius: var(--ny-radius-pill);
+  padding: var(--ny-space-4) var(--ny-space-8);
+  font-size: var(--ny-type-size-small);
 }
-.ny-babel-tier {
-  position: absolute;
-  height: 11%;
-  border: var(--ny-line-fine) solid var(--ny-palette-tileDark);
-  border-top: var(--ny-space-3) solid var(--ny-palette-tileLight);
-  border-radius: var(--ny-space-2);
-  background: repeating-linear-gradient(
-    90deg,
-    var(--ny-palette-tile) 0 var(--ny-space-18),
-    var(--ny-palette-clay) var(--ny-space-18) var(--ny-space-20)
-  );
+.babel-weather svg {
+  width: var(--ny-space-16);
+  height: var(--ny-space-16);
+  fill: var(--ny-palette-gold);
 }
-.ny-babel-tier:nth-child(even) {
-  background-position-x: var(--ny-space-10);
-}
-.ny-babel-moving {
-  background: var(--ny-palette-gold);
-  border-color: var(--ny-palette-soil);
-  border-top-color: var(--ny-palette-ochre);
+.babel-weather .flag-left {
+  transform: scaleX(-1);
 }
 .ny-babel-hint {
   color: var(--ny-color-secondary);

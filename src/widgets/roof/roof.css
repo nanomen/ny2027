@@ -1,0 +1,259 @@
+.roof-station {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  max-height: var(--ny-component-roof-stationHeight);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  overflow: hidden;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-palette-soil);
+}
+.roof-worksite {
+  position: relative;
+  min-height: 0;
+  background: url('../../assets/roof-worksite.webp') center / 100% 100%;
+}
+.roof-patch {
+  position: absolute;
+  inset: 8.5% 23% 11% 22%;
+  display: grid;
+  grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+}
+.ny-widget .roof-shingle {
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  border: var(--ny-line-fine) solid var(--ny-palette-tileDark);
+  border-bottom-width: var(--ny-space-3);
+  border-radius: 0 0 var(--ny-radius-small) var(--ny-radius-small);
+  background: linear-gradient(
+    95deg,
+    var(--ny-palette-clay),
+    var(--ny-palette-tile) 42%,
+    var(--ny-palette-tileLight) 72%,
+    var(--ny-palette-tile)
+  );
+}
+.ny-widget .roof-shingle[data-free='true'] {
+  background: linear-gradient(
+    95deg,
+    var(--ny-palette-tile),
+    var(--ny-palette-gold) 62%,
+    var(--ny-palette-ochre)
+  );
+  color: var(--ny-palette-soil);
+}
+.roof-shingle svg,
+.roof-chutes svg,
+.ny-theme-roof .ny-link svg {
+  width: var(--ny-space-18);
+  height: var(--ny-space-18);
+}
+.roof-shingle:focus-visible {
+  z-index: 1;
+}
+.roof-clock {
+  position: absolute;
+  top: var(--ny-space-4);
+  left: var(--ny-space-4);
+  padding: var(--ny-space-2) var(--ny-space-8);
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-palette-night);
+  color: var(--ny-palette-cream);
+  font-size: var(--ny-type-size-small);
+  font-variant-numeric: tabular-nums;
+}
+.roof-chutes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--ny-space-2);
+  padding: var(--ny-space-2);
+}
+.ny-widget .roof-chutes button {
+  min-height: var(--ny-space-36);
+  padding: var(--ny-space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ny-space-6);
+  font-weight: var(--ny-type-weight-bold);
+  background: var(--ny-palette-pine);
+  color: var(--ny-palette-snow);
+  border: 0;
+  border-radius: var(--ny-radius-small);
+}
+.ny-widget .roof-chutes button:disabled {
+  background: var(--ny-palette-dust);
+  color: var(--ny-palette-soil);
+}
+.roof-chutes[data-dock='0'] button:nth-child(1):enabled,
+.roof-chutes[data-dock='1'] button:nth-child(2):enabled,
+.roof-chutes[data-dock='2'] button:nth-child(3):enabled {
+  background: var(--ny-palette-gold);
+  color: var(--ny-palette-soil);
+}
+.roof-flight {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  width: var(--ny-space-20);
+  height: var(--ny-space-10);
+  border-radius: var(--ny-space-3);
+  background: var(--ny-palette-tileLight);
+  border: var(--ny-line-fine) solid var(--ny-palette-clay);
+  animation: roof-handoff var(--ny-motion-normal) ease-in;
+}
+@keyframes roof-handoff {
+  from {
+    left: var(--from-x);
+    top: var(--from-y);
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-9deg);
+  }
+  to {
+    left: var(--to-x);
+    top: 98%;
+    opacity: 0.4;
+    transform: translate(-50%, -50%) rotate(12deg);
+  }
+}
+.roof-rail {
+  position: relative;
+  height: var(--ny-space-28);
+  background: var(--ny-palette-cream);
+  border-bottom: var(--ny-space-3) solid var(--ny-palette-dust);
+}
+.roof-cart,
+.roof-delivery {
+  position: absolute;
+  left: 16.667%;
+  transform: translateX(-50%);
+}
+.roof-cart {
+  width: var(--ny-space-44);
+  height: 100%;
+  bottom: 0;
+}
+.roof-cart i {
+  position: absolute;
+  left: 0;
+  top: 12%;
+  width: 85%;
+  height: 52%;
+  background: var(--ny-palette-pine);
+  clip-path: polygon(0 0, 100% 0, 86% 95%, 18% 100%);
+}
+.roof-cart::before,
+.roof-cart::after {
+  content: '';
+  position: absolute;
+  background: var(--ny-palette-soil);
+}
+.roof-cart::before {
+  width: 21%;
+  aspect-ratio: 1;
+  left: 18%;
+  bottom: 0;
+  border: var(--ny-line-strong) solid var(--ny-palette-ochre);
+  border-radius: 50%;
+}
+.roof-cart::after {
+  width: 36%;
+  height: 12%;
+  right: 0;
+  top: 16%;
+  transform: rotate(-16deg);
+}
+.roof-delivery {
+  top: 0;
+  width: var(--ny-space-14);
+  height: var(--ny-space-6);
+  background: var(--ny-palette-tile);
+  opacity: 0;
+  animation: roof-pass var(--ny-motion-normal) ease-out;
+}
+@keyframes roof-pass {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -100%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 170%);
+  }
+}
+.roof-lowering {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: roof-lower var(--ny-component-roof-lowerTime) ease-in-out both;
+}
+.roof-rope {
+  position: absolute;
+  inset: -35% 20% 49%;
+  border-inline: var(--ny-space-2) solid var(--ny-palette-gold);
+}
+.roof-bed {
+  position: absolute;
+  left: 16%;
+  top: 41%;
+  width: 68%;
+  height: 22%;
+  border: var(--ny-space-3) solid var(--ny-palette-ochre);
+  border-radius: var(--ny-radius-small);
+  background: var(--ny-palette-cream);
+  transform: rotate(-5deg);
+}
+.roof-bed i {
+  position: absolute;
+  inset: 15% 8% 15% 29%;
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-palette-violet);
+}
+.roof-bed::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  height: 65%;
+  top: 17%;
+  aspect-ratio: 1;
+  background: var(--ny-palette-tile);
+  border-radius: 50%;
+}
+@keyframes roof-lower {
+  0% {
+    transform: translateY(-14%) scale(1.18);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    transform: translateY(15%) scale(0.57);
+    opacity: 0.85;
+  }
+}
+.roof-hint {
+  font-size: var(--ny-type-size-small);
+  color: var(--ny-color-secondary);
+}
+.ny-theme-roof .ny-link {
+  display: flex;
+  align-items: center;
+  gap: var(--ny-space-6);
+  min-height: var(--ny-space-44);
+}
+@media (prefers-reduced-motion: reduce) {
+  .roof-flight,
+  .roof-lowering,
+  .roof-delivery {
+    animation: none;
+  }
+}
