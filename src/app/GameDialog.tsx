@@ -10,10 +10,10 @@ import {
   type GameWidgetProps,
 } from '../widgets'
 import { games, type GameId } from '../content/journey'
-const heightKey = 'ny2027.babel.best'
+import { towerBestKey } from './useJourney'
 function readBest() {
   try {
-    const value = Number(localStorage.getItem(heightKey))
+    const value = Number(localStorage.getItem(towerBestKey))
     return Number.isSafeInteger(value) && value > 0 ? value : 0
   } catch {
     return 0
@@ -27,7 +27,10 @@ function PortalBabel(props: GameWidgetProps) {
       initialBest={initialBest}
       onBestChange={(height) => {
         try {
-          localStorage.setItem(heightKey, String(Math.max(height, readBest())))
+          localStorage.setItem(
+            towerBestKey,
+            String(Math.max(height, readBest())),
+          )
         } catch {
           /* optional storage */
         }

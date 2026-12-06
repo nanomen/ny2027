@@ -145,6 +145,53 @@ img {
   font-weight: var(--ny-type-weight-bold);
   border-radius: var(--ny-radius-pill);
 }
+.journey-tools,
+.restart-action,
+.restart-dialog form {
+  display: flex;
+  align-items: center;
+  gap: var(--ny-space-12);
+}
+.journey-tools {
+  flex-shrink: 0;
+}
+.restart-action {
+  gap: var(--ny-space-6);
+  min-height: var(--ny-space-44);
+  font-size: var(--ny-type-size-small);
+}
+.restart-action svg {
+  width: var(--ny-space-16);
+  height: var(--ny-space-16);
+}
+.restart-dialog {
+  width: min(36ch, calc(100% - 2 * var(--gutter)));
+  max-height: calc(100dvh - 2 * var(--ny-space-12));
+  padding: var(--ny-space-24);
+  border: var(--ny-line-fine) solid var(--ny-color-line);
+  border-radius: var(--ny-radius-card);
+  font-size: var(--ny-type-size-body);
+  color: var(--ny-color-text);
+  background: var(--ny-color-background);
+}
+.restart-dialog h2 {
+  font-size: var(--ny-type-size-card);
+}
+.restart-dialog p {
+  margin-block: var(--ny-space-12) var(--ny-space-20);
+  color: var(--ny-color-secondary);
+}
+.restart-dialog form {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.restart-dialog form button {
+  min-height: var(--ny-space-44);
+  margin: 0;
+}
+.restart-dialog::backdrop {
+  background: var(--ny-color-overlay);
+}
 .header-progress svg {
   fill: var(--ny-palette-lilac);
 }
@@ -656,6 +703,15 @@ h1 em {
     width: var(--ny-space-20);
     height: var(--ny-space-20);
   }
+  .journey-tools {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+    padding-block: var(--ny-space-4);
+  }
+  .restart-action {
+    font-size: var(--ny-type-size-label);
+  }
   .header-progress {
     gap: var(--ny-space-6);
     font-size: var(--ny-type-size-label);
@@ -719,6 +775,24 @@ h1 em {
   }
 }
 @media (width < 1280px) and (orientation: landscape) {
+  .restart-dialog {
+    width: min(56ch, calc(100% - 2 * var(--gutter)));
+    padding: var(--ny-space-8) var(--ny-space-12);
+    font-size: var(--ny-type-size-label);
+  }
+  .restart-dialog h2 {
+    font-size: var(--ny-type-size-medium);
+  }
+  .restart-dialog p {
+    margin-block: var(--ny-space-6) var(--ny-space-10);
+  }
+  .restart-dialog form button {
+    font-size: inherit;
+    min-height: var(--ny-space-32);
+  }
+  .restart-dialog .primary {
+    padding: var(--ny-space-6) var(--ny-space-14);
+  }
   .dialog-inner {
     padding: max(1vw, env(safe-area-inset-top))
       max(1vw, env(safe-area-inset-right)) max(1vw, env(safe-area-inset-bottom))

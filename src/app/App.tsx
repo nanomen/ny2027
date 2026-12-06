@@ -9,6 +9,7 @@ import {
   LockKeyhole,
   Mail,
   Map,
+  RotateCcw,
   Sparkles,
   Star,
 } from 'lucide-react'
@@ -52,7 +53,13 @@ function QuizArt({ second }: { second: boolean }) {
   )
 }
 export function App() {
-  const { count, next, complete, unlocked } = useJourney()
+  const journey = useJourney()
+  return <JourneyPage key={journey.run} journey={journey} />
+}
+
+function JourneyPage({ journey }: { journey: ReturnType<typeof useJourney> }) {
+  const { count, next, complete, unlocked, restart } = journey
+  const resetDialog = useRef<HTMLDialogElement>(null)
   const [active, setActive] = useState<GameId | null>(null)
   const [quiz, setQuiz] = useState<QuizId | null>(null)
   const [opened, setOpened] = useState(false)
@@ -89,14 +96,60 @@ export function App() {
               Открытка
             </a>
           </nav>
-          <span
-            className="header-progress"
-            aria-label={'Пройдено ' + count + ' из ' + route.length}
-          >
-            <Star /> {count} из {route.length}
-          </span>
+          <div className="journey-tools">
+            <span
+              className="header-progress"
+              aria-label={'Пройдено ' + count + ' из ' + route.length}
+            >
+              <Star /> {count} из {route.length}
+            </span>
+            {count > 0 && (
+              <button
+                type="button"
+                className="text-action restart-action"
+                aria-haspopup="dialog"
+                onClick={() => resetDialog.current?.showModal()}
+              >
+                <RotateCcw aria-hidden="true" /> Начать заново
+              </button>
+            )}
+          </div>
         </div>
       </header>
+      <dialog
+        ref={resetDialog}
+        className="restart-dialog"
+        aria-labelledby="restart-title"
+        aria-describedby="restart-details"
+      >
+        <h2 id="restart-title">Начать путь заново?</h2>
+        <p id="restart-details">
+          Результаты игр и квизов в этом браузере сбросятся вместе с рекордом
+          башни. Письмо снова откроется после Иерихона.
+        </p>
+        <form method="dialog">
+          <button className="text-action" type="submit">
+            Отмена
+          </button>
+          <button
+            className="primary"
+            type="button"
+            onClick={() => {
+              resetDialog.current?.close()
+              restart()
+              const firstStage = 'stage-' + route[0]
+              history.replaceState(history.state, '', '#' + firstStage)
+              requestAnimationFrame(() => {
+                const card = document.getElementById(firstStage)
+                card?.querySelector('button')?.focus({ preventScroll: true })
+                card?.scrollIntoView({ block: 'start' })
+              })
+            }}
+          >
+            Сбросить результат
+          </button>
+        </form>
+      </dialog>
       <main className="container" id="top">
         <section className="hero">
           <div className="hero-copy">
