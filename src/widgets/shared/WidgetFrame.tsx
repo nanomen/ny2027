@@ -14,6 +14,8 @@ type Props = GameWidgetProps & {
   theme: string
   status: string
   children: ReactNode
+  onContinue?: () => void
+  continueLabel?: string
   resultAction?: ReactNode
   resultTitle?: string
   controls?: ReactNode
@@ -28,6 +30,8 @@ export function WidgetFrame({
   status,
   children,
   controls,
+  onContinue,
+  continueLabel,
   resultAction,
   resultTitle,
   result,
@@ -85,9 +89,9 @@ export function WidgetFrame({
             </h2>
             <p>{message}</p>
             <div className="ny-actions">
-              {result === 'won' && onClose && (
-                <button className="ny-button" onClick={onClose}>
-                  Вернуться к маршруту
+              {result === 'won' && (onContinue || onClose) && (
+                <button className="ny-button" onClick={onContinue ?? onClose}>
+                  {continueLabel ?? 'Вернуться к маршруту'}
                 </button>
               )}
               {resultAction}

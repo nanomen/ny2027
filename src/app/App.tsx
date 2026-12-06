@@ -111,8 +111,8 @@ export function App() {
               <Starburst className="title-star" />
             </h1>
             <p>
-              Пройди по порядку пять игр и два библейских квиза. В конце
-              откроется твоё новогоднее письмо.
+              Пройди игры и два библейских квиза по порядку. После финального
+              сигнала в Иерихоне откроется твоё новогоднее письмо.
             </p>
             <a
               className="primary"
@@ -263,9 +263,7 @@ export function App() {
                 </button>
               ) : (
                 <>
-                  <p>
-                    Конверт откроется, когда ты пройдёшь все семь остановок.
-                  </p>
+                  <p>Конверт откроется, когда ты пройдёшь весь маршрут.</p>
                   <span className="letter-status">
                     <LockKeyhole />
                     Пройдено {count} из {route.length}
@@ -280,6 +278,7 @@ export function App() {
                 node?.scrollIntoView({ block: 'nearest' })
               }}
               className="letter-open"
+              tabIndex={-1}
               aria-label="Новогоднее письмо"
             >
               <Sparkles />
@@ -301,6 +300,15 @@ export function App() {
         <GameDialog
           game={active}
           onClose={closeGame}
+          onOpenLetter={() => {
+            if (!unlocked) return
+            advanced.current = false
+            setActive(null)
+            setOpened(true)
+            requestAnimationFrame(() =>
+              document.querySelector<HTMLElement>('.letter-open')?.focus(),
+            )
+          }}
           onResult={(outcome) => {
             if (outcome === 'won' && active === next) {
               advanced.current = true

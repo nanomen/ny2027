@@ -1,0 +1,64 @@
+.jericho-scene {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  border-radius: var(--ny-radius-control);
+}
+.jericho-section {
+  transition:
+    transform var(--ny-component-jericho-collapseTime) ease-in,
+    opacity var(--ny-component-jericho-collapseTime) ease-in;
+  transform-box: fill-box;
+  transform-origin: bottom right;
+}
+.jericho-section[data-fallen='true'] {
+  transform: translateY(115%) rotate(13deg);
+  opacity: 0;
+}
+.jericho-gauge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ny-space-4);
+  height: var(--ny-space-16);
+}
+.jericho-gauge i {
+  height: var(--ny-space-8);
+  width: var(--ny-space-12);
+  background: var(--ny-color-line);
+  border-radius: var(--ny-radius-pill);
+}
+.jericho-gauge i[data-on='true'] {
+  background: var(--ny-palette-clay);
+  height: var(--ny-space-14);
+}
+.jericho-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ny-space-4);
+}
+.jericho-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ny-space-8);
+}
+.jericho-secondary svg {
+  width: var(--ny-space-20);
+  height: var(--ny-space-20);
+}
+.jericho-horn {
+  touch-action: none;
+  user-select: none;
+}
+.jericho-horn:active {
+  background: var(--ny-palette-pine);
+}
+.ny-widget[data-wide='true'] .jericho-controls {
+  align-items: flex-start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jericho-section {
+    transition: none;
+  }
+}

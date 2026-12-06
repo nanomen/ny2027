@@ -8,10 +8,11 @@ import {
   foundation,
 } from '../src/widgets/babel/stack.ts'
 import {
-  initialWatch,
-  updateWatch,
-  outcome,
-} from '../src/widgets/eutychus/watch.ts'
+  catchGoal,
+  lanes,
+  newRound,
+  settle,
+} from '../src/widgets/eutychus/catch.ts'
 import { route, completedStageCount } from '../src/content/journey.ts'
 
 test('The new games continue saved five-stage journeys', () => {
@@ -19,8 +20,8 @@ test('The new games continue saved five-stage journeys', () => {
   assert.equal(route[completedStageCount(saved)], 'babel')
   assert.equal(route[completedStageCount([...saved, 'babel'])], 'eutychus')
   assert.equal(
-    completedStageCount([...saved, 'babel', 'eutychus']),
-    route.length,
+    route[completedStageCount([...saved, 'babel', 'eutychus'])],
+    'jericho',
   )
 })
 
@@ -50,29 +51,27 @@ test('Each axis clips separately and two precise landings restore the narrowest 
   )
 })
 
-test('Eutychus needs three sleeping calls; completed rounds ignore stale events', () => {
-  let state = initialWatch
-  for (let i = 0; i < 3; i++) {
-    state = ['start', 'doze', 'call', 'timeout'].reduce(updateWatch, state)
-    assert.equal(state.wakes, i + 1)
-    assert.equal(state.mistakes, 0)
-    assert.equal(outcome(state), i === 2 ? 'won' : null)
+test('All four windows appear before repeating a bag and the flights accelerate', () => {
+  for (const random of [() => 0, () => 0.999, Math.random]) {
+    const { falls } = newRound(random)
+    assert.equal(new Set(falls.slice(0, 4).map((f) => f.lane)).size, 4)
+    assert.ok(falls.every((f, i) => i === 0 || falls[i - 1].lane !== f.lane))
+    assert.ok(falls[6].start < falls[5].land)
+    assert.ok(falls[7].land - falls[6].land < falls[1].land - falls[0].land)
   }
-  assert.equal(updateWatch(state, 'start'), state)
-  assert.deepEqual(updateWatch(state, 'retry'), initialWatch)
 })
-
-test('Eutychus counts an early call and a late call, and pauses when hidden', () => {
-  let state = ['start', 'pause', 'doze', 'timeout'].reduce(
-    updateWatch,
-    initialWatch,
-  )
-  assert.equal(state.phase, 'ready')
-  assert.equal(state.mistakes, 0)
-  state = ['start', 'call', 'start', 'doze', 'timeout'].reduce(
-    updateWatch,
-    state,
-  )
-  assert.equal(outcome(state), 'lost')
-  assert.deepEqual(updateWatch(state, 'retry'), initialWatch)
+test('Catch is judged on landing, eight saves win, third miss loses', () => {
+  for (const miss of [0, 2, 3]) {
+    let state = newRound()
+    for (const [i, f] of state.falls.entries()) {
+      assert.equal(settle(state, f.land - 1, f.lane), state)
+      const chosen = i < miss ? lanes.find((l) => l !== f.lane) : f.lane
+      state = settle(state, f.land, chosen)
+      if (state.result) break
+    }
+    assert.equal(state.result, miss === 3 ? 'lost' : 'won')
+    assert.equal(state.caught, miss === 3 ? 0 : catchGoal)
+    assert.equal(state.missed, miss)
+    assert.equal(settle(state, Infinity, lanes[0]), state)
+  }
 })

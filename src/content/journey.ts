@@ -34,19 +34,28 @@ export const games = {
     goal: 'Сложи восемь этажей по ширине и глубине. Затем можно строить на рекорд.',
   },
   eutychus: {
-    title: 'Евтих, не спи!',
+    title: 'Лови Евтиха!',
     kind: 'На реакцию',
     intro:
-      'В Троаде уже полночь, а Павел всё ещё говорит. Успеешь разбудить Евтиха у окна?',
+      'Четыре окна, один сонный Евтих и ловец с плащом. Из какого окна он полетит теперь?',
     ref: 'Деян. 20:7–12',
     image: 'eutychus',
-    goal: 'Трижды позови Евтиха, когда он закроет глаза.',
+    goal: 'Подставь плащ под нужное окно восемь раз. Третий промах завершает попытку.',
+  },
+  jericho: {
+    title: 'Иерихон, держись!',
+    kind: 'Бонусный финал',
+    intro:
+      'Протруби в рог голосом или кнопкой. Сколько секций стены успеет осыпаться за шесть секунд?',
+    ref: 'Нав. 6:15–20',
+    image: 'jericho',
+    goal: 'Заверши один раунд с любым результатом, чтобы открыть письмо.',
   },
 } as const
 export type GameId = keyof typeof games
 export type QuizId = 'quiz-david' | 'quiz-noah'
 export type StageId = GameId | QuizId
-export const route = [
+const mainRoute = [
   'david',
   'quiz-david',
   'noah',
@@ -54,7 +63,8 @@ export const route = [
   'roof',
   'babel',
   'eutychus',
-] as const satisfies readonly StageId[]
+] as const satisfies readonly Exclude<StageId, 'jericho'>[]
+export const route = [...mainRoute, 'jericho'] as const
 export function isQuiz(id: StageId): id is QuizId {
   return id === 'quiz-david' || id === 'quiz-noah'
 }

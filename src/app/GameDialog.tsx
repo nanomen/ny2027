@@ -5,6 +5,7 @@ import {
   RoofGame,
   BabelGame,
   EutychusGame,
+  JerichoGame,
   type GameResult,
   type GameWidgetProps,
 } from '../widgets'
@@ -40,12 +41,15 @@ const widgets = {
   roof: RoofGame,
   babel: PortalBabel,
   eutychus: EutychusGame,
+  jericho: JerichoGame,
 }
 export function GameDialog({
   game,
   onClose,
   onResult,
+  onOpenLetter,
 }: {
+  onOpenLetter: () => void
   game: GameId
   onClose: () => void
   onResult: (result: GameResult) => void
@@ -78,7 +82,11 @@ export function GameDialog({
       }}
     >
       <div className="dialog-inner">
-        <Widget onClose={onClose} onResult={onResult} />
+        <Widget
+          onClose={onClose}
+          onResult={onResult}
+          {...(game === 'jericho' ? { onOpenLetter } : {})}
+        />
       </div>
     </dialog>
   )
