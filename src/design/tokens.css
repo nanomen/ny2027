@@ -131,4 +131,7 @@
   --ny-component-game-memoryRatio: 1.06;
   --ny-component-game-wideColumns: 55fr 45fr;
   --ny-component-game-wideAtRatio: 1.28;
+  --ny-component-babel-sceneryOpacity: 0.23;
+  --ny-component-babel-sceneRatio: 1.65;
+  --ny-component-eutychus-sceneRatio: 1.85;
 }

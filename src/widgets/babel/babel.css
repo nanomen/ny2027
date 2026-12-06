@@ -1,0 +1,47 @@
+.ny-babel-sky {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-height: 85%;
+  aspect-ratio: var(--ny-component-babel-sceneRatio);
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-palette-cream);
+}
+.ny-babel-sky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../../assets/babel.webp') center / cover;
+  opacity: var(--ny-component-babel-sceneryOpacity);
+}
+.ny-babel-sky::after {
+  content: '';
+  position: absolute;
+  inset: 94% 0 0;
+  background: var(--ny-palette-soil);
+}
+.ny-babel-tier {
+  position: absolute;
+  height: 11%;
+  border: var(--ny-line-fine) solid var(--ny-palette-tileDark);
+  border-top: var(--ny-space-3) solid var(--ny-palette-tileLight);
+  border-radius: var(--ny-space-2);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ny-palette-tile) 0 var(--ny-space-18),
+    var(--ny-palette-clay) var(--ny-space-18) var(--ny-space-20)
+  );
+}
+.ny-babel-tier:nth-child(even) {
+  background-position-x: var(--ny-space-10);
+}
+.ny-babel-moving {
+  background: var(--ny-palette-gold);
+  border-color: var(--ny-palette-soil);
+  border-top-color: var(--ny-palette-ochre);
+}
+.ny-babel-hint {
+  color: var(--ny-color-secondary);
+  font-size: var(--ny-type-size-small);
+}

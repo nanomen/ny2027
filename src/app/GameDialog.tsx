@@ -1,7 +1,20 @@
 import { useEffect, useRef } from 'react'
-import { DavidGame, NoahGame, RoofGame, type GameResult } from '../widgets'
+import {
+  DavidGame,
+  NoahGame,
+  RoofGame,
+  BabelGame,
+  EutychusGame,
+  type GameResult,
+} from '../widgets'
 import { games, type GameId } from '../content/journey'
-const widgets = { david: DavidGame, noah: NoahGame, roof: RoofGame }
+const widgets = {
+  david: DavidGame,
+  noah: NoahGame,
+  roof: RoofGame,
+  babel: BabelGame,
+  eutychus: EutychusGame,
+}
 export function GameDialog({
   game,
   onClose,

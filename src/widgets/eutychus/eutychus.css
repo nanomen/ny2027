@@ -1,0 +1,50 @@
+.ny-eutychus-scene {
+  display: grid;
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ny-component-eutychus-sceneRatio);
+  max-height: 80%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--ny-radius-control);
+  background: var(--ny-palette-night);
+}
+.ny-eutychus-scene img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 42% center;
+}
+.ny-eutychus-dream {
+  visibility: hidden;
+}
+.ny-eutychus-scene[data-asleep='true'] .ny-eutychus-dream {
+  visibility: visible;
+}
+.ny-eutychus-caption {
+  position: absolute;
+  inset: auto auto var(--ny-space-8) var(--ny-space-8);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ny-space-4);
+  padding: var(--ny-space-4) var(--ny-space-10);
+  border-radius: var(--ny-radius-pill);
+  background: var(--ny-palette-night);
+  color: var(--ny-palette-cream);
+  font-size: var(--ny-type-size-small);
+}
+.ny-eutychus-caption svg {
+  width: var(--ny-space-16);
+  height: var(--ny-space-16);
+}
+.ny-eutychus-scene[data-asleep='true'] .ny-eutychus-caption {
+  background: var(--ny-palette-gold);
+  color: var(--ny-palette-night);
+}
+.ny-eutychus-hint {
+  color: var(--ny-color-secondary);
+  font-size: var(--ny-type-size-small);
+}

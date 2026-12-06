@@ -91,9 +91,9 @@ export function App() {
           </nav>
           <span
             className="header-progress"
-            aria-label={'Пройдено ' + count + ' из 5'}
+            aria-label={'Пройдено ' + count + ' из ' + route.length}
           >
-            <Star /> {count} из 5
+            <Star /> {count} из {route.length}
           </span>
         </div>
       </header>
@@ -111,7 +111,7 @@ export function App() {
               <Starburst className="title-star" />
             </h1>
             <p>
-              Пройди по порядку три игры и два библейских квиза. В конце
+              Пройди по порядку пять игр и два библейских квиза. В конце
               откроется твоё новогоднее письмо.
             </p>
             <a
@@ -143,7 +143,8 @@ export function App() {
               <h2 id="route-title">Твой маршрут</h2>
             </div>
             <span className="route-count">
-              3 игры <i /> 2 квиза
+              {Object.keys(games).length} игр <i />{' '}
+              {Object.keys(quizzes).length} квиза
             </span>
           </div>
           <div className="route-grid">
@@ -263,11 +264,11 @@ export function App() {
               ) : (
                 <>
                   <p>
-                    Конверт откроется, когда ты пройдёшь все пять остановок.
+                    Конверт откроется, когда ты пройдёшь все семь остановок.
                   </p>
                   <span className="letter-status">
                     <LockKeyhole />
-                    Пройдено {count} из 5
+                    Пройдено {count} из {route.length}
                   </span>
                 </>
               )}

@@ -25,6 +25,24 @@ export const games = {
     image: 'roof',
     goal: 'Освободи две золотые клетки. Выбери плитку и нажми стрелку или сдвинь её пальцем.',
   },
+  babel: {
+    title: 'Вавилонская башня',
+    kind: 'На точность',
+    intro:
+      'Этаж уже на весу. Уложи его ровно, пока строители ещё понимают друг друга.',
+    ref: 'Быт. 11:1–9',
+    image: 'babel',
+    goal: 'Уложи шесть этажей один на другой.',
+  },
+  eutychus: {
+    title: 'Евтих, не спи!',
+    kind: 'На реакцию',
+    intro:
+      'В Троаде уже полночь, а Павел всё ещё говорит. Успеешь разбудить Евтиха у окна?',
+    ref: 'Деян. 20:7–12',
+    image: 'eutychus',
+    goal: 'Трижды позови Евтиха, когда он закроет глаза.',
+  },
 } as const
 export type GameId = keyof typeof games
 export type QuizId = 'quiz-david' | 'quiz-noah'
@@ -35,6 +53,8 @@ export const route = [
   'noah',
   'quiz-noah',
   'roof',
+  'babel',
+  'eutychus',
 ] as const satisfies readonly StageId[]
 export function isQuiz(id: StageId): id is QuizId {
   return id === 'quiz-david' || id === 'quiz-noah'

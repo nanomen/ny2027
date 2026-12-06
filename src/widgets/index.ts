@@ -1,4 +1,6 @@
 export { DavidGame } from './david/DavidGame'
 export { NoahGame } from './noah/NoahGame'
 export { RoofGame } from './roof/RoofGame'
+export { BabelGame } from './babel/BabelGame'
+export { EutychusGame } from './eutychus/EutychusGame'
 export type { GameResult, GameWidgetProps } from './shared/types'
